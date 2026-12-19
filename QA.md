@@ -22,3 +22,9 @@ All local checks below were performed on Python 3.12.16. This is not a live merc
 The installed MCP SDK emitted a nonfatal pydantic settings warning; the handshake, tool discovery and invocation passed. The synthetic workload uses direct SQLite engine calls, not end-to-end HTTP or production load. No business pilot/download adoption claims.
 
 QA is repeated by the project CI, not assigned to the end user.
+
+## Independent GitHub Actions evidence
+
+The first public source commit was tested by GitHub Actions run 50549367675. All four jobs passed (Python 3.10, 3.12, 3.13 and rendered Chromium browser). Browser logs explicitly confirm the dashboard approval and recovery QA passed. This resolves the prior local-browser availability limitation; real-provider, model and production validation remain outstanding.
+
+Evidence: https://github.com/vjyavatar/openbusinessguard/actions/runs/50549367675

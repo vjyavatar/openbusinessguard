@@ -27,3 +27,44 @@ jobs:
       - run: pip install -e . playwright
       - run: playwright install --with-deps chromium
       - run: python qa/browser_smoke.py
+  release:
+    # A push to main can publish only after all test-matrix and rendered-browser gates pass.
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: [tests, browser]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    concurrency:
+      group: prerelease-main
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Build immutable preview release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          version="$(python -c 'import tomllib; print(tomllib.load(open("pyproject.toml","rb"))["project"]["version"])')"
+          tag="v${version}"
+          if gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "Release $tag already exists; no asset or tag overwrite."
+            exit 0
+          fi
+          mkdir -p dist
+          python -m pip wheel --no-deps . -w dist
+          git archive --format=zip --prefix=OpenBusinessGuard/ --output="dist/OpenBusinessGuard-${tag}.zip" HEAD
+          (cd dist && sha256sum *.whl *.zip > SHA256SUMS)
+          cat > /tmp/obg-release-notes.md <<'NOTES'
+          OpenBusinessGuard developer preview: signed provider adapters, business monitoring, evidence investigation, governance, durable reconciliation requests, alerts, MCP and Python SDK.
+
+          This release is gated by the automated test matrix, isolated resilience scenarios, package builds and rendered browser approval/recovery QA. Live merchant validation, provider credential provisioning, security and production acceptance are outstanding. Do not use it as a production-certified financial or business remediation service. Recovery queues approved reconciliation requests only.
+
+          Download the wheel or the source ZIP. SHA256SUMS contains verification hashes.
+          NOTES
+          gh release create "$tag" dist/*.whl dist/*.zip dist/SHA256SUMS --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease --title "OpenBusinessGuard $tag (developer preview)" --notes-file /tmp/obg-release-notes.md

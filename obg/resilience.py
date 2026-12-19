@@ -1,0 +1,22 @@
+"""Offline, isolated fault scenarios; never touches a live database."""
+import argparse, tempfile,json
+from pathlib import Path
+from .engine import Engine,Config
+def run():
+    with tempfile.TemporaryDirectory() as d:
+        e=Engine(Path(d)/"faults.sqlite3",Config(2,10,5))
+        event=dict(id="P",source="payments",kind="payment.succeeded",ref="R",object_id="P",amount=2499,currency="USD")
+        heartbeat=dict(id="H",source="orders",kind="source.heartbeat",ref="orders",object_id="orders")
+        checks={}
+        checks["delivery_replay"]=e.ingest(event,100) and not e.ingest(event,101)
+        checks["missing_coverage_no_alert"]=not e.scan(103)["incidents"]
+        e.ingest(heartbeat,103)
+        checks["missing_order_detected"]=e.scan(103)["incidents"][0]["state"]=="open"
+        checks["stale_coverage_not_recovery"]=e.scan(110)["incidents"][0]["state"]=="open"
+        e.ingest(dict(id="O",source="orders",kind="order.created",ref="R",object_id="O",amount=2499,currency="USD"),111)
+        checks["corrective_event_resolves"]=e.scan(111)["incidents"][0]["state"]=="resolved"
+        return {"scope":"isolated_synthetic_faults","checks":checks,"passed":all(checks.values())}
+def main(argv=None):
+    argparse.ArgumentParser(description="Run isolated fault-injection checks").parse_args(argv)
+    result=run();print(json.dumps(result,indent=2))
+    if not result["passed"]:raise SystemExit(1)

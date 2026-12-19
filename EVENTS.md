@@ -1,0 +1,66 @@
+# Normalized event contract
+
+Set each key exactly as below. JSON extra fields rejected; raw provider data and PII are not accepted.
+
+| Field | Type | Notes |
+|---|---|---|
+| id | string | Stable delivery ID, globally unique in this DB |
+| source | string | payments or orders |
+| kind | string | One of the kinds below |
+| ref | string | Stable shared business order reference |
+| object_id | string | Stable payment or order ID; for refunds use original payment ID |
+| amount | integer | Minor units, required for succeeded, refunded, created; omit otherwise |
+| currency | string | Uppercase three-character currency code, required with amount |
+| occurred | integer (optional) | Unix seconds; defaults to receipt time; max 5 minutes in future |
+
+Identifiers are 1–128 characters: letters, numbers, underscore, dot, colon, hyphen. Prefix provider IDs to prevent collisions.
+
+Kinds:
+- payment.succeeded: payments, original payment reference
+- payment.refunded: payments, original payment reference, one immutable refund event (full or partial)
+- order.created: orders, original order reference, amount and currency
+- order.fulfilled: orders, original order object_id
+- order.cancelled: orders, original order object_id
+- source.heartbeat: either source; use source as ref/object_id, unique id each heartbeat, omit amount and currency.
+
+POST returns 201 for new event, 200 for identical retry, 400 for invalid/conflicting event, 401 if key missing/incorrect. The scan uses ingestion time for grace periods, not provider timestamps, to avoid false incident flags caused by delayed delivery. An accepted event can be replayed safely with the same ID.
+
+## Local synthetic test connector (no external provider)
+
+With live server running and OBG_API_KEY available, you can send a **test** event from the terminal without touching a payment provider.
+
+```python
+import json, os, urllib.request, uuid
+base = "http://127.0.0.1:8787/api/events"
+def send(event):
+    req = urllib.request.Request(base, data=json.dumps(event).encode(),
+        headers={"Content-Type":"application/json","X-API-Key":os.environ["OBG_API_KEY"]})
+    print(urllib.request.urlopen(req).read().decode())
+send(dict(id=str(uuid.uuid4()), source="orders",kind="source.heartbeat",ref="orders",object_id="orders"))
+send(dict(id=str(uuid.uuid4()), source="payments",kind="payment.succeeded",ref="test-order",object_id="test-pay",amount=1000,currency="USD"))
+```
+
+Use an isolated test database. Do not run this on business records. To test recovery, send matching order.created after the missing-order grace period. The service accepts only normalized events from trusted local connector code, not raw provider webhooks.
+
+## Complete source ledger for the SQLite synchronization connector
+
+The merchant application may emit a normalized append-only event table in a separate SQLite database:
+
+```sql
+CREATE TABLE obg_events (
+  id TEXT PRIMARY KEY,
+  kind TEXT NOT NULL,
+  source TEXT NOT NULL,
+  ref TEXT NOT NULL,
+  object_id TEXT NOT NULL,
+  amount INTEGER,
+  currency TEXT,
+  occurred INTEGER NOT NULL
+);
+```
+
+Only authentic observed provider or business events belong here. Do not store synthetic heartbeat records in this source. The sync helper reads a consistent source transaction and replays the selected source. It sends a heartbeat only on a completely successful replay. The caller is responsible for the authority and completeness of the underlying source table. An empty *complete* ledger is distinct from an incomplete export.
+
+## Webhook contract
+
+The dedicated gateway verifies the provider signature over original request bytes, checks the configured source and maps allowed snapshot fields to the above normalized event schema. See DEPLOYMENT.md. It rejects unmapped or invalid payloads and deduplicates stable events. It does not automatically declare source coverage.

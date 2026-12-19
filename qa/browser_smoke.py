@@ -1,0 +1,36 @@
+"""Actual rendered browser smoke test. CI installs Chromium; no production provider contact."""
+import tempfile,threading
+from pathlib import Path
+from playwright.sync_api import sync_playwright,expect
+from obg.engine import Engine
+from obg.server import make_server
+from obg.demo import seed
+with tempfile.TemporaryDirectory() as tmp:
+    engine=Engine(Path(tmp)/"qa.sqlite3");seed(engine);server,stop=make_server(engine,0,True)
+    thread=threading.Thread(target=server.serve_forever,daemon=True);thread.start()
+    try:
+        with sync_playwright() as p:
+            browser=p.chromium.launch()
+            page=browser.new_page(viewport={"width":1440,"height":900})
+            errors=[];page.on("pageerror",lambda e:errors.append(str(e)))
+            page.goto(f"http://127.0.0.1:{server.server_port}",wait_until="networkidle")
+            expect(page.locator("#open")).to_have_text("4")
+            page.get_by_role("row").filter(has_text="Payment without observed order").click()
+            expect(page.locator("#detail")).to_contain_text("PAY-1042")
+            page.get_by_role("button",name="Prepare reconciliation request").click()
+            expect(page.locator("#detail")).to_contain_text("State: proposed")
+            page.get_by_role("button",name="Approve exact plan").click()
+            expect(page.locator("#detail")).to_contain_text("State: approved")
+            page.get_by_role("button",name="Queue request").click()
+            expect(page.locator("#detail")).to_contain_text("State: dispatched")
+            page.get_by_role("button",name="Simulate order recovery").click()
+            expect(page.locator("#resolved")).to_have_text("1")
+            expect(page.locator("#detail")).to_contain_text("State: verified")
+            page.select_option("#filter","resolved")
+            expect(page.locator("#rows")).to_contain_text("Payment without observed order")
+            page.set_viewport_size({"width":390,"height":844})
+            assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth"),"Horizontal overflow"
+            assert not errors,errors
+            browser.close()
+    finally:stop.set();server.shutdown();server.server_close();thread.join()
+print("Rendered dashboard approval and recovery QA passed")

@@ -1,0 +1,23 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "openbusinessguard"
+version = "0.2.0"
+description = "Local-first business incident detection and evidence-based recovery review"
+requires-python = ">=3.10"
+license = "Apache-2.0"
+dependencies = []
+
+[project.scripts]
+openbusinessguard = "obg.cli:main"
+
+[project.optional-dependencies]
+mcp = ["mcp>=1.20,<2"]
+
+[tool.setuptools]
+packages = ["obg"]
+
+[tool.setuptools.package-data]
+obg = ["dashboard.html"]

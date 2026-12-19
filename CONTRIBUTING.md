@@ -1,6 +1,6 @@
 # Contributing
 
-1. Fork or clone the source. Run `pip install -e '.[mcp]'`.
+1. Fork or clone the source. Run `pip install -e .`.
 2. Add tests for both successful operations and fail-closed behavior. Run `python -m unittest discover -s tests -v` and `python -m obg resilience`.
 3. For UI changes use `pip install playwright`, `playwright install chromium`, then `python qa/browser_smoke.py`.
 4. Never add real provider secrets or customer data. Use synthetic event fixtures only in tests.

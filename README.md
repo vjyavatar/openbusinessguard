@@ -1,10 +1,14 @@
 # OpenBusinessGuard • BusinessOps infrastructure
 
+<!-- mcp-name: io.github.vjyavatar/openbusinessguard -->
+
+[![QA](https://github.com/vjyavatar/openbusinessguard/actions/workflows/qa.yml/badge.svg)](https://github.com/vjyavatar/openbusinessguard/actions/workflows/qa.yml) [![Releases](https://img.shields.io/github/v/release/vjyavatar/openbusinessguard?include_prereleases)](https://github.com/vjyavatar/openbusinessguard/releases)
+
 **Detect a business discrepancy, investigate evidence, govern the response, and verify recovery.**
 
 OpenBusinessGuard is a modular, self-hosted infrastructure project for business-process monitoring. It accepts signed payment/order events and normalized business records, continuously checks deterministic business invariants, autonomously prepares evidence-linked investigations, publishes incident alerts, and permits an operator-approved reconciliation request. It never treats an AI answer or an acknowledged request as proof of recovery.
 
-**Status: v0.2.0 developer preview.** Executable end-to-end local reference implementation; not yet live-provider-certified or production-security-reviewed. No business data or API keys are bundled. The open-source license is Apache-2.0.
+**Status: v0.2.1 developer preview.** Executable end-to-end local reference implementation; not yet live-provider-certified or production-security-reviewed. No business data or API keys are bundled. The open-source license is Apache-2.0.
 
 ## Architecture and component map
 
@@ -24,12 +28,10 @@ Each capability is a separate module under one package and independent processes
 
 ## Install and operate
 
-Python 3.10+. From the source directory:
+Python 3.10+. Download a verified wheel from [GitHub Releases](https://github.com/vjyavatar/openbusinessguard/releases), or from the source directory:
 
 ```sh
 pip install .
-# Optional read-only agent integration:
-pip install '.[mcp]'
 openbusinessguard doctor
 ```
 
@@ -69,13 +71,13 @@ A separate worker prepares an investigation for each unresolved incident/evidenc
 
 The operator previews a reconciliation request, approves its exact digest, then queues it. A changed evidence set, expiry, or repeated execution blocks the operation. A distinct recovery consumer key allows authorized operator integrations to retrieve dispatched requests. These are **durable operator requests, not automated refunds or order creation**. Only a corrective business event can establish incident resolution.
 
-### MCP (optional)
+### Read-only MCP integration
 
 ```sh
 openbusinessguard mcp --db /protected/path/obg-live.sqlite3
 ```
 
-Configure the command in your supported MCP client's stdio server settings. Tools: business_status and inspect_incident. No write/approval/dispatch MCP tools are exposed. Use only from trusted local accounts. Results may contain business references; comply with your organization's data policy.
+The MCP SDK is included in the standard installation. Configure the command in your supported MCP client's stdio server settings, using an explicit absolute database path. Tools: business_status and inspect_incident. No write/approval/dispatch MCP tools are exposed. Use only from trusted local accounts. Results may contain business references; comply with your organization's data policy.
 
 ### Source synchronization
 
@@ -100,6 +102,10 @@ A self-contained demonstration is also available through `openbusinessguard --de
 ## Security and scope
 
 See [SECURITY.md](SECURITY.md) and [DEPLOYMENT.md](DEPLOYMENT.md). This software is an early single-business release; external security review, scale testing, real webhook subscription acceptance and merchant pilot are open. The local operator is trusted; the UI is not a multi-tenant authentication layer. The DB is SQLite with an ordinary audit trail, not a tamper-resistant ledger. No real financial mutation is implemented.
+
+## Distribution
+
+GitHub publishes immutable developer previews after the full automated QA gate. [Registry publishing](https://github.com/vjyavatar/openbusinessguard/actions/workflows/publish.yml) builds and validates the Python package, publishes through PyPI Trusted Publishing after one-time owner authorization, and then registers the read-only MCP server. See [PUBLISHING.md](https://github.com/vjyavatar/openbusinessguard/blob/main/PUBLISHING.md). Registry availability is not implied by the existence of a GitHub release.
 
 ## Roadmap
 

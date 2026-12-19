@@ -28,3 +28,7 @@ QA is repeated by the project CI, not assigned to the end user.
 The first public source commit was tested by GitHub Actions run 50549367675. All four jobs passed (Python 3.10, 3.12, 3.13 and rendered Chromium browser). Browser logs explicitly confirm the dashboard approval and recovery QA passed. This resolves the prior local-browser availability limitation; real-provider, model and production validation remain outstanding.
 
 Evidence: https://github.com/vjyavatar/openbusinessguard/actions/runs/50549367675
+
+## v0.2.1 distribution gates
+
+Version 0.2.1 adds package metadata and a release manifest for the MCP Registry. MCP is now included in the standard install. The distribution workflow begins only on successful main-branch QA and when the release tag points at the tested commit. It checks the package, authenticates to PyPI using OIDC, confirms public artifact hashes and only then registers the MCP server. Registry publication status is recorded by its separate GitHub Actions workflow, not inferred from local tests.

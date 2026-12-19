@@ -1,0 +1,138 @@
+name: Publish registries
+on:
+  workflow_run:
+    workflows: ["QA"]
+    types: [completed]
+    branches: [main]
+
+permissions:
+  contents: read
+concurrency:
+  group: registry-publish
+  cancel-in-progress: false
+
+jobs:
+  build:
+    if: >-
+      github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.event == 'push' &&
+      github.event.workflow_run.head_branch == 'main' &&
+      github.event.workflow_run.head_repository.full_name == github.repository
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.gate.outputs.version }}
+      publish: ${{ steps.gate.outputs.publish }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Verify immutable release matches successful QA commit
+        id: gate
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          version="$(python -c 'import tomllib; print(tomllib.load(open("pyproject.toml","rb"))["project"]["version"])')"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          git fetch --tags
+          if [[ "$(git rev-parse "v${version}^{commit}")" != "$(git rev-parse HEAD)" ]]; then
+            echo "Version has already been tagged at a different commit; no republish."
+            echo "publish=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          [[ "$(gh release view "v$version" --json isDraft --jq '.isDraft')" == "false" ]]
+          echo "publish=true" >> "$GITHUB_OUTPUT"
+      - name: Build and validate distributable artifacts
+        if: steps.gate.outputs.publish == 'true'
+        run: |
+          set -euo pipefail
+          python -m pip install build twine jsonschema
+          export SOURCE_DATE_EPOCH="$(git show -s --format=%ct HEAD)"
+          python -m build
+          python -m twine check --strict dist/*
+          curl --fail --silent --show-error --location --retry 3 https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json --output "$RUNNER_TEMP/server.schema.json"
+          python -m jsonschema --instance server.json "$RUNNER_TEMP/server.schema.json"
+      - name: Test installed wheel and MCP handshake outside checkout
+        if: steps.gate.outputs.publish == 'true'
+        run: |
+          set -euo pipefail
+          python -m venv "$RUNNER_TEMP/obg-wheel"
+          "$RUNNER_TEMP/obg-wheel/bin/pip" install dist/*.whl
+          tmp="$(mktemp -d)"
+          cp tests/test_mcp.py "$tmp"
+          cd "$tmp"
+          "$RUNNER_TEMP/obg-wheel/bin/python" -c "import mcp"
+          "$RUNNER_TEMP/obg-wheel/bin/openbusinessguard" doctor
+          "$RUNNER_TEMP/obg-wheel/bin/python" -m unittest test_mcp -v
+      - uses: actions/upload-artifact@v4
+        if: steps.gate.outputs.publish == 'true'
+        with:
+          name: verified-distributions
+          path: dist/
+          if-no-files-found: error
+
+  pypi:
+    needs: build
+    if: needs.build.outputs.publish == 'true'
+    runs-on: ubuntu-latest
+    environment:
+      name: pypi
+      url: https://pypi.org/project/openbusinessguard/
+    permissions:
+      id-token: write
+      contents: read
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: verified-distributions
+          path: dist/
+      - name: Publish using PyPI Trusted Publishing (no API key)
+        uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # release/v1
+        with:
+          skip-existing: true
+
+  verify:
+    needs: [build, pypi]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v4
+        with:
+          name: verified-distributions
+          path: dist/
+      - name: Verify published PyPI file hashes
+        env:
+          VERSION: ${{ needs.build.outputs.version }}
+        run: python qa/verify_pypi.py "$VERSION" dist
+
+  mcp:
+    needs: [build, verify]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
+          persist-credentials: false
+      - name: Install pinned MCP publisher
+        run: bash qa/install_mcp_publisher.sh
+      - name: Authenticate and publish read-only MCP listing
+        run: |
+          set -euo pipefail
+          "$RUNNER_TEMP/mcp-publisher" validate server.json
+          "$RUNNER_TEMP/mcp-publisher" login github-oidc
+          "$RUNNER_TEMP/mcp-publisher" publish server.json

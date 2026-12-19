@@ -4,17 +4,34 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "openbusinessguard"
-version = "0.2.0"
+version = "0.2.1"
 description = "Local-first business incident detection and evidence-based recovery review"
 requires-python = ">=3.10"
 license = "Apache-2.0"
-dependencies = []
+readme = "README.md"
+dependencies = ["mcp>=1.20,<2"]
+keywords = ["agentic-ai", "mcp", "business-operations", "reconciliation", "incident-management", "stripe", "shopify", "observability"]
+classifiers = [
+  "Development Status :: 3 - Alpha",
+  "Intended Audience :: Developers",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3.10",
+  "Programming Language :: Python :: 3.12",
+  "Programming Language :: Python :: 3.13",
+  "Topic :: System :: Monitoring",
+]
+
+[project.urls]
+Homepage = "https://github.com/vjyavatar/openbusinessguard"
+Repository = "https://github.com/vjyavatar/openbusinessguard"
+Issues = "https://github.com/vjyavatar/openbusinessguard/issues"
+Changelog = "https://github.com/vjyavatar/openbusinessguard/releases"
 
 [project.scripts]
 openbusinessguard = "obg.cli:main"
 
 [project.optional-dependencies]
-mcp = ["mcp>=1.20,<2"]
+mcp = [] # Backward-compatible extra; MCP is included in the base package.
 
 [tool.setuptools]
 packages = ["obg"]

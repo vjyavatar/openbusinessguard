@@ -49,7 +49,7 @@ Loopback only; UI uses a session token. The event API requires OBG_API_KEY; reco
 
 ## Docker
 
-Build with `docker build -t openbusinessguard:0.2.0 .`. On Linux a protected local volume and host networking preserve loopback-only binding. Supply secrets via your controlled configuration; do not put keys on command lines or in image layers. The Dockerfile is supplied but image build/runtime verification was not possible here. For other operating systems, a wheel/native Python service is recommended.
+Build with `docker build -t openbusinessguard:0.2.1 .`. On Linux a protected local volume and host networking preserve loopback-only binding. Supply secrets via your controlled configuration; do not put keys on command lines or in image layers. The Dockerfile is supplied but image build/runtime verification was not possible here. For other operating systems, a wheel/native Python service is recommended.
 
 ## Production acceptance still required
 

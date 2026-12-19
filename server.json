@@ -1,0 +1,27 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.vjyavatar/openbusinessguard",
+  "title": "OpenBusinessGuard",
+  "description": "Read-only business incident and evidence inspection for payment and order reconciliation.",
+  "repository": {
+    "url": "https://github.com/vjyavatar/openbusinessguard",
+    "source": "github"
+  },
+  "version": "0.2.1",
+  "packages": [
+    {
+      "registryType": "pypi",
+      "registryBaseUrl": "https://pypi.org",
+      "identifier": "openbusinessguard",
+      "version": "0.2.1",
+      "runtimeHint": "uvx",
+      "transport": {
+        "type": "stdio"
+      },
+      "packageArguments": [
+        {"type": "positional", "value": "mcp"},
+        {"type": "named", "name": "--db", "description": "Absolute path to the protected local OpenBusinessGuard SQLite database", "isRequired": true, "format": "filepath"}
+      ]
+    }
+  ]
+}

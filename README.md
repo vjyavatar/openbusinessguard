@@ -1,0 +1,117 @@
+# OpenBusinessGuard • BusinessOps infrastructure
+
+**Detect a business discrepancy, investigate evidence, govern the response, and verify recovery.**
+
+OpenBusinessGuard is a modular, self-hosted infrastructure project for business-process monitoring. It accepts signed payment/order events and normalized business records, continuously checks deterministic business invariants, autonomously prepares evidence-linked investigations, publishes incident alerts, and permits an operator-approved reconciliation request. It never treats an AI answer or an acknowledged request as proof of recovery.
+
+**Status: v0.2.0 developer preview.** Executable end-to-end local reference implementation; not yet live-provider-certified or production-security-reviewed. No business data or API keys are bundled. The open-source license is Apache-2.0.
+
+## Architecture and component map
+
+| Component | Module | Purpose |
+|---|---|---|
+| Contract | EVENTS.md | Stable, normalized event vocabulary and source-coverage rules |
+| Connect | obg.gateway / obg.connectors | Signed Stripe snapshot and Shopify webhook normalization |
+| Watch | obg.engine / obg.sync / obg.sdk | Authenticated event ingestion, replay, deterministic incident detection |
+| Investigate | obg.worker / obg.observability / obg.agent | Automatic evidence-based hypotheses; optional local LLM advisory |
+| Govern | obg.recovery | Version-bound evidence/digest approval, expiry and one-time dispatch of a reconciliation request |
+| Alerts | obg.alerts | Durable, deduplicated incident alert queue |
+| Resilience | obg.resilience | Safe, isolated failure scenario runner |
+| Operations UI | obg.server | Local dashboard and operator API |
+| MCP | obg.mcp_server | Official MCP SDK stdio interface for incident/status inspection |
+
+Each capability is a separate module under one package and independent processes can share the same local database. The public schema and SDK are deliberately small; do not confuse this with a frozen industry standard or multiple separately published packages.
+
+## Install and operate
+
+Python 3.10+. From the source directory:
+
+```sh
+pip install .
+# Optional read-only agent integration:
+pip install '.[mcp]'
+openbusinessguard doctor
+```
+
+Launch the local control center. Set a random ingestion key and a separate recovery/alert consumer key via your deployment secret manager:
+```sh
+export OBG_API_KEY="$(python -c 'import secrets; print(secrets.token_urlsafe(32))')"
+export OBG_RECOVERY_KEY="$(python -c 'import secrets; print(secrets.token_urlsafe(32))')"
+openbusinessguard --db /protected/path/obg-live.sqlite3
+```
+
+The operator dashboard is at http://127.0.0.1:8787. A local SDK/connector pushes events to the authenticated local ingestion endpoint. The API and operator interface never bind publicly.
+
+### Supported business scenarios
+
+- Payment without an observed order after grace period and fresh declared order-source coverage.
+- Distinct payment IDs for the same order reference (potential duplicate, not confirmed duplicate).
+- Payment/order amount or currency mismatch.
+- Paid order without complete observed fulfilment by deadline.
+- Cancelled order with active payment.
+
+Source connectors must use stable shared references. Multi-payment orders, revised order totals, partial fulfilments, incremental refund reconciliation, chargebacks and multi-merchant tenancy require future domain handling. Never equate exposure with proven revenue loss.
+
+### Signed provider gateway
+
+Run a separate webhook-only process with the **same DB path**, setting signing secrets and shop domain from the provider's configuration:
+```sh
+openbusinessguard gateway --db /protected/path/obg-live.sqlite3
+```
+
+Gateway listens on 127.0.0.1:8788. Use a hardened TLS reverse proxy exposing **only** /webhooks/stripe and /webhooks/shopify. See [DEPLOYMENT.md](DEPLOYMENT.md) for precise provider requirements and limitations. This release does not provision or register any merchant accounts or webhook subscriptions.
+
+Stripe receives snapshot payment_intent.succeeded and fully refunded charge.refunded, Shopify receives orders/create, orders/fulfilled and orders/cancelled. Both verify signatures over actual raw bytes and minimize stored data. Direct webhooks do not establish absence coverage; use a trusted completed source synchronization.
+
+### Automatic investigation and recovery
+
+A separate worker prepares an investigation for each unresolved incident/evidence revision. An optional local Ollama model can provide bounded advisory hypotheses (no tools or writes). Set OBG_OLLAMA_MODEL to an installed model, start Ollama on port 11434, and restart the service. No external model use by default; deterministic evidence remains when the model fails.
+
+The operator previews a reconciliation request, approves its exact digest, then queues it. A changed evidence set, expiry, or repeated execution blocks the operation. A distinct recovery consumer key allows authorized operator integrations to retrieve dispatched requests. These are **durable operator requests, not automated refunds or order creation**. Only a corrective business event can establish incident resolution.
+
+### MCP (optional)
+
+```sh
+openbusinessguard mcp --db /protected/path/obg-live.sqlite3
+```
+
+Configure the command in your supported MCP client's stdio server settings. Tools: business_status and inspect_incident. No write/approval/dispatch MCP tools are exposed. Use only from trusted local accounts. Results may contain business references; comply with your organization's data policy.
+
+### Source synchronization
+
+If an application/ERP maintains the normalized append-only SQLite event ledger documented in EVENTS.md, the read-only connector replays and authenticates events, then emits coverage heartbeat only after a successful full synchronization:
+```sh
+openbusinessguard sync --source-db /path/to/merchant-ledger.sqlite3 --source orders
+```
+
+Schedule execution at an interval shorter than heartbeat freshness. Do not use incomplete extracts for absence detection. For other systems, use the Python SDK or authenticated HTTP contract to implement a trusted source reconciliation connector.
+
+### Fault scenarios and QA
+
+```sh
+openbusinessguard resilience
+python -m unittest discover -s tests -v
+```
+
+The resilience runner uses an isolated temporary database and never touches live data. The project includes CI for tests, packaging and a rendered browser smoke test. The tests are maintained by the project, not the business owner.
+
+A self-contained demonstration is also available through `openbusinessguard --demo`, with a separate synthetic DB and no live ingestion. It is optional and is not live business evidence.
+
+## Security and scope
+
+See [SECURITY.md](SECURITY.md) and [DEPLOYMENT.md](DEPLOYMENT.md). This software is an early single-business release; external security review, scale testing, real webhook subscription acceptance and merchant pilot are open. The local operator is trusted; the UI is not a multi-tenant authentication layer. The DB is SQLite with an ordinary audit trail, not a tamper-resistant ledger. No real financial mutation is implemented.
+
+## Roadmap
+
+- Independent, authentic merchant acceptance and source backfill.
+- Real integrations for accounting, CRM, supply chain, inventory and enterprise workflows.
+- Reliable outbox notification adapters, enterprise access control, data retention and encrypted storage.
+- Reusable Java/Spring Boot and Node SDK packages; native OpenTelemetry/CloudEvents interoperability.
+- Safe plug-in runtime with constrained permissions and broader business invariants.
+- Public package releases, community contributions and measured active adoption.
+
+Do not claim unique users from registry download events. Ten million downloads is a long-term adoption goal, not a forecast.
+
+## License and contribution
+
+Apache-2.0; see LICENSE. Contributions welcome for business invariants, event connectors, tests, security documentation and integrations. Avoid introducing actual customer data or credentials in examples. OpenBusinessGuard is a working project name, not a claim of trademark clearance.

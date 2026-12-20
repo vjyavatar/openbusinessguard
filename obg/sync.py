@@ -1,5 +1,5 @@
 """Read-only SQLite source connector for documented append-only business event ledgers."""
-import argparse,json,sqlite3,uuid
+import argparse,json,sqlite3,time
 from pathlib import Path
 from contextlib import closing
 from .sdk import Client
@@ -11,14 +11,16 @@ def sync_source(path,client,source):
         db.row_factory=sqlite3.Row
         db.execute("PRAGMA query_only=ON")
         db.execute("BEGIN")
+        # Cutoff is captured before reading the consistent snapshot, not after replay.
+        cutoff=int(time.time())
         count=0
         for row in db.execute("SELECT id,kind,source,ref,object_id,amount,currency,occurred FROM obg_events WHERE source=? ORDER BY occurred,id",(source,)):
             d=dict(row)
-            if d["kind"]=="source.heartbeat":raise ValueError("Source ledger must not supply synthetic heartbeats")
+            if d["kind"] in {"source.heartbeat","source.coverage"}:raise ValueError("Source ledger must not supply synthetic markers")
             event={k:v for k,v in d.items() if v is not None}
             client.send(event);count+=1
-    # Emit heartbeat only after successful full replay, including authenticated acceptance.
-    client.heartbeat(source)
+    # Emit trusted coverage only after successful full replay, including authenticated acceptance.
+    client.coverage(source,cutoff)
     return count
 
 def main(argv=None):
@@ -27,6 +29,6 @@ def main(argv=None):
     p.add_argument("--source-db",required=True);p.add_argument("--source",required=True,choices=["payments","orders"]);p.add_argument("--port",type=int,default=8787)
     a=p.parse_args(argv)
     count=sync_source(a.source_db,Client(os.environ.get("OBG_API_KEY"),a.port),a.source)
-    print(json.dumps({"accepted_or_replayed":count,"heartbeat":"sent","source":a.source}))
+    print(json.dumps({"accepted_or_replayed":count,"coverage":"sent","source":a.source}))
 
 if __name__=="__main__":main()

@@ -59,9 +59,11 @@ def make_server(engine,port=8787,demo=False,key=None,model=None,recovery_key=Non
             if not self.auth(token,"X-UI-Token"): return self.send(401,{"error":"Unauthorized"})
             if u.path=="/api/status":
                 return self.send(200,{**engine.scan(),"demo":demo,"ai_configured":bool(model)})
+            if u.path=="/api/alert-quality":
+                return self.send(200,{"rules":engine.alert_quality()})
             if u.path=="/api/details":
                 id=parse_qs(u.query).get("id",[""])[0]
-                return self.send(200,{"evidence":engine.evidence(id),"audit":engine.history(id),"recovery":recovery.list(id),"investigation":investigator.latest(id)})
+                return self.send(200,{"evidence":engine.evidence(id),"audit":engine.history(id),"recovery":recovery.list(id),"investigation":investigator.latest(id),"alert_disposition":engine.disposition(id)})
             if u.path=="/api/evidence":
                 try:return self.send(200,evidence_report(engine,parse_qs(u.query).get("id",[""])[0]))
                 except ValueError:return self.send(404,{"error":"Unknown incident"})
@@ -90,6 +92,8 @@ def make_server(engine,port=8787,demo=False,key=None,model=None,recovery_key=Non
                 if u.path=="/api/alerts/ack":return self.send(200,{"acknowledged":alerts.ack(d.get("id"))})
                 if u.path=="/api/review":
                     return self.send(200,{"reviewed":engine.review(d.get("id",""))})
+                if u.path=="/api/alert-disposition":
+                    return self.send(200,engine.classify_alert(d.get("incident_id"),d.get("episode_id"),d.get("outcome"),d.get("note","")))
                 if u.path=="/api/recovery/propose":
                     return self.send(200,recovery.propose(d.get("incident_id","")))
                 if u.path=="/api/recovery/approve":

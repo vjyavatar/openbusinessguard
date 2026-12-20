@@ -21,7 +21,7 @@ class BusinessOps(unittest.TestCase):
     def pay(self,id="P",ref="R",obj="P",now=None):
         return self.e.ingest(dict(id=id,kind="payment.succeeded",source="payments",ref=ref,object_id=obj,amount=1000,currency="USD"),self.now-3 if now is None else now)
     def heartbeat(self):
-        self.e.ingest(dict(id="H",kind="source.heartbeat",source="orders",ref="orders",object_id="orders"),self.now)
+        self.e.ingest(dict(id="H",kind="source.coverage",source="orders",ref="orders",object_id="orders",occurred=self.now),self.now)
     def incident(self):
         self.pay();self.heartbeat();self.e.scan(self.now)
         return "missing_order:R"
@@ -93,6 +93,16 @@ class BusinessOps(unittest.TestCase):
                     with urlopen(req) as res:return res.status,json.load(res)
                 except HTTPError as e:return e.code,json.load(e)
             ui={"X-UI-Token":token};a={"X-Recovery-Key":rk}
+            ep=request("/api/details?id=missing_order:R",headers=ui)[1]["alert_disposition"]
+            review={"incident_id":"missing_order:R","episode_id":ep["episode_id"],"outcome":"late_delivery","note":"Operator evidence"}
+            self.assertEqual(request("/api/alert-quality",headers={"X-API-Key":key})[0],401)
+            self.assertEqual(request("/api/alert-disposition",review,{"X-API-Key":key})[0],401)
+            self.assertEqual(request("/api/alert-disposition",review,{**ui,"Origin":"https://example.com"})[0],403)
+            self.assertEqual(request("/api/alert-disposition",{**review,"episode_id":-1},ui)[0],400)
+            self.assertEqual(request("/api/alert-disposition",review,ui)[0],200)
+            quality=request("/api/alert-quality",headers=ui)[1]["rules"]
+            self.assertEqual(next(r for r in quality if r["rule"]=="missing_order")["false_alert_fraction"],1)
+            self.assertEqual(self.e.scan()["incidents"][0]["state"],"open")
             self.assertEqual(request("/api/recovery/queue",headers={"X-API-Key":key})[0],401)
             status,p=request("/api/recovery/propose",{"incident_id":"missing_order:R"},ui);self.assertEqual(status,200)
             body={"id":p["id"],"digest":p["digest"]}
@@ -108,7 +118,7 @@ class BusinessOps(unittest.TestCase):
         finally:stop.set();server.shutdown();server.server_close();t.join()
     def test_sync_no_heartbeat_on_invalid_source(self):
         class Fake:
-            def heartbeat(self,*a):raise AssertionError("Must not heartbeat")
+            def coverage(self,*a):raise AssertionError("Must not assert coverage")
         with self.assertRaises(sqlite3.Error):sync_source(Path(self.tmp.name)/"missing.sqlite3",Fake(),"orders")
 
 class GatewayTests(unittest.TestCase):
@@ -140,7 +150,7 @@ class GatewayTests(unittest.TestCase):
         d=self.stripe();header={"Stripe-Signature":self.sign(json.dumps(d).encode())}
         self.assertEqual(self.post("/webhooks/stripe",d,header)[0],200)
         now=int(time.time())
-        self.e.ingest(dict(id="h",kind="source.heartbeat",source="orders",ref="orders",object_id="orders"),now+120)
+        self.e.ingest(dict(id="h",kind="source.coverage",source="orders",ref="orders",object_id="orders",occurred=now+120),now+120)
         state=self.e.scan(now+121)
         self.assertEqual(state["incidents"][0]["rule"],"missing_order")
         order={"id":123,"note_attributes":[{"name":"obg_ref","value":"ORD-1"}],"currency":"USD","total_price":"12.50"}

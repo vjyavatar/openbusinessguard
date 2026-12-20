@@ -19,5 +19,5 @@ def seed(engine):
     e("p5","payment.succeeded","ORD-1045","PAY-1045",6000,"USD",30)
     e("o5","order.created","ORD-1045","ORDER-1045",5000,"USD",25)
     for s in ("orders","payments"):
-        engine.ingest({"id":f"demo-heartbeat-{s}-{now}","kind":"source.heartbeat","source":s,"ref":s,"object_id":s},now)
+        engine.ingest({"id":f"demo-coverage-{s}-{now}","kind":"source.coverage","source":s,"ref":s,"object_id":s,"occurred":now},now)
     return engine.scan(now)

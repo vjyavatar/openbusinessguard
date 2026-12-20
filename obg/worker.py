@@ -21,7 +21,7 @@ class Investigator:
     def _hash(self,incident,source):
         # Coverage changes justify fresh evidence; timestamps do not create duplicate model expense.
         data={"rule":incident["rule"],"evidence":incident["evidence"],"amount":incident["amount"],"currency":incident["currency"],
-              "coverage":{s:v["fresh"] for s,v in source.items()}}
+              "coverage":{s:v["coverage_fresh"] for s,v in source.items()}}
         return hashlib.sha256(json.dumps(data,sort_keys=True).encode()).hexdigest()
     def run_once(self,limit=10):
         snap=snapshot(self.e)

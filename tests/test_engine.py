@@ -12,12 +12,13 @@ class EngineTests(unittest.TestCase):
     def tearDown(self):self.tmp.cleanup()
     def event(self,id,kind,ref="R1",obj=None,amount=None,currency="USD",now=None):
         source="payments" if kind.startswith("payment") else "orders"
-        if kind=="source.heartbeat":source=ref
-        d=dict(id=id,kind=kind,source=source,ref=ref,object_id=obj or id)
+        if kind in {"source.heartbeat","source.coverage"}:source=ref
+        d=dict(id=id,kind=kind,source=source,ref=ref,object_id=obj or (source if kind.startswith("source.") else id))
+        if kind=="source.coverage":d["occurred"]=self.now if now is None else now
         if amount is not None:d.update(amount=amount,currency=currency)
         return self.e.ingest(d,self.now if now is None else now)
     def heartbeat(self,now=None):
-        self.event("h"+str(now),"source.heartbeat",ref="orders",now=now)
+        self.event("h"+str(now),"source.coverage",ref="orders",now=now)
     def rules(self,now=None):return {i["rule"]:i for i in self.e.scan(self.now if now is None else now)["incidents"]}
     def payment(self,id="p1",obj="PAY1",amount=1000,now=None):
         return self.event(id,"payment.succeeded",obj=obj,amount=amount,now=now)

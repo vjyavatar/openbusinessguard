@@ -10,6 +10,14 @@ HYPOTHESES={
     "amount_mismatch":["Discount, tax or currency mismatch","Partial or revised payment","Incorrect reference"],
     "fulfilment_delay":["Fulfilment backlog","Inventory constraint","Missing fulfilment event"],
     "cancelled_paid":["Refund pending","Cancellation after payment","Missing payment update"],
+    "settlement_fee_mismatch":["Fee schedule changed","Incorrect payment classification","Fee policy evidence needs review"],
+    "settlement_fx_mismatch":["Conversion spread or separate charge","Benchmark timing or currency-unit mismatch","Incorrect source mapping"],
+    "settlement_entry_mismatch":["Ledger export inconsistent","Fee sign or minor-unit mapping error"],
+    "settlement_payout_mismatch":["Missing adjustment or reserve entry","Incorrect payout allocation","Ledger total differs from provider payout"],
+    "settlement_bank_mismatch":["Bank charge or conversion","Incorrect trace allocation","Partial or split deposit"],
+    "settlement_bank_trace_mismatch":["Wrong bank trace mapping","Payout and bank statement refer to different credits"],
+    "settlement_bank_missing":["Banking delay","Missing statement or trace mapping","Payout delivery problem"],
+    "settlement_payout_failed":["Processor payout failed or cancelled","Bank destination or funding issue"],
 }
 class Investigator:
     def __init__(self,engine,model=None,model_call=model_investigate):

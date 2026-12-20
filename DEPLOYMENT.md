@@ -26,7 +26,7 @@ webhooks.example.com {
 
 Read official docs: https://docs.stripe.com/webhooks and https://docs.stripe.com/events/manage-webhook-endpoints.
 
-Create a live snapshot event destination yourself or via a separately authorized merchant provisioning workflow. Subscribe only to payment_intent.succeeded and charge.refunded. Set OBG_STRIPE_WEBHOOK_SECRET to the real endpoint signing secret, not an API key. Live gateway rejects non-live events. Do not log raw payloads. A matching obg_ref must be present in the payment intent metadata and fully refunded charge metadata; use a stable merchant order reference. Missing/unmapped reference fails closed with 422; monitor the delivery failures and fix upstream mapping. Partial refunds are intentionally ignored by this adapter and do not establish recovery. Thin events and Connect/multi-account destinations not supported.
+Create a live snapshot event destination yourself or via a separately authorized merchant provisioning workflow. Subscribe only to payment_intent.succeeded and charge.refunded. Set OBG_STRIPE_WEBHOOK_SECRET to the real endpoint signing secret, not an API key. Live gateway rejects non-live events. Do not log raw payloads. A matching obg_ref must be present in the payment intent metadata and charge metadata; use a stable merchant order reference. Missing/unmapped reference fails closed with 422; monitor the delivery failures and fix upstream mapping. Cumulative partial refund snapshots are accepted; only exact full provider-reported refund totals establish order-reconciliation recovery. Refund failures/reversals and multiple successful charges per payment intent are outside this adapter contract. Thin events and Connect/multi-account destinations not supported.
 
 ## Shopify
 
@@ -49,7 +49,7 @@ Loopback only; UI uses a session token. The event API requires OBG_API_KEY; reco
 
 ## Docker
 
-Build with `docker build -t openbusinessguard:0.3.0 .`. On Linux a protected local volume and host networking preserve loopback-only binding. Supply secrets via your controlled configuration; do not put keys on command lines or in image layers. The Dockerfile is supplied but image build/runtime verification was not possible here. For other operating systems, a wheel/native Python service is recommended.
+Build with `docker build -t openbusinessguard:0.4.0 .`. On Linux a protected local volume and host networking preserve loopback-only binding. Supply secrets via your controlled configuration; do not put keys on command lines or in image layers. The Dockerfile is supplied but image build/runtime verification was not possible here. For other operating systems, a wheel/native Python service is recommended.
 
 ## Production acceptance still required
 
@@ -58,3 +58,7 @@ Provider credential provisioning and authentic live account event delivery, sour
 ### Alert-quality control plane
 
 The local authenticated UI can classify the current incident episode through `POST /api/alert-disposition` (incident_id, episode_id, outcome, optional note up to 500 characters); it does not authorize recovery or mutate providers. Stale episode updates are rejected. Use `GET /api/details?id=...` to retrieve the current episode and `GET /api/alert-quality` for rule-level metrics. Both require X-UI-Token and are local-only. A false-alert fraction is measured over conclusively reviewed alert episodes; population FPR requires sampled true negatives and remains null. Inconclusive and unclassified outcomes are reported separately. Treat review notes as local data; do not enter secrets or PII.
+
+### Settlement integration
+
+See SETTLEMENT.md. Configure a restricted GET-only Stripe API key for the optional automatic-payout connector. Independent bank exports and Shopify Payments payout reports must be normalized and explicitly mapped. Never use payment webhook presence as evidence of bank deposit receipt. No external money movement or tax advice is implemented.

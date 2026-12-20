@@ -33,6 +33,18 @@ with tempfile.TemporaryDirectory() as tmp:
             expect(page.locator("#quality-rows tr").filter(has_text="Payment without observed order")).to_contain_text("100.0%")
             page.select_option("#filter","resolved")
             expect(page.locator("#rows")).to_contain_text("Payment without observed order")
+            page.select_option("#filter","all")
+            page.get_by_role("button",name="Load settlement demo").click()
+            expect(page.locator("#settlement-rows")).to_contain_text("PO-DEMO-1")
+            expect(page.locator("#settlement-rows")).to_contain_text("Discrepancy")
+            expect(page.locator("#rows")).to_contain_text("Bank deposit mismatch")
+            page.locator("#settlement-rows tr").click()
+            expect(page.locator("#settlement-detail")).to_contain_text("refunded 2,000")
+            expect(page.locator("#settlement-detail")).to_contain_text("observed net fees 300")
+            page.locator("#reserve-bps").fill("2000")
+            page.get_by_role("button",name="Save planning estimate").click()
+            expect(page.locator("#settlement-detail")).to_contain_text("Configured reserve: 20%")
+            expect(page.locator("#settlement-detail")).to_contain_text("Estimated reserve: Unverified")
             page.set_viewport_size({"width":390,"height":844})
             assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth"),"Horizontal overflow"
             assert not errors,errors

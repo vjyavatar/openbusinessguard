@@ -19,4 +19,5 @@ class MCPIntegration(unittest.TestCase):
                         self.assertFalse(result.isError)
                         payload=result.structuredContent if result.structuredContent is not None else json.loads(result.content[0].text)
                         self.assertIn("incidents",payload)
+                        self.assertIn("settlements",payload)
             asyncio.run(asyncio.wait_for(run(),20))

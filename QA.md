@@ -45,3 +45,19 @@ Version 0.2.1 adds package metadata and a release manifest for the MCP Registry.
 | Live Stripe/Shopify pilot and measured alert-quality impact | Not yet verified |
 
 Metrics are based on operator-confirmed alert episodes; false-alert fraction is not the population false-positive rate, because true negatives are not labeled. The existing test matrix, rendered browser and registry publication gates remain mandatory.
+
+## v0.4.0 settlement release candidate
+
+| Gate | Local result |
+|---|---|
+| Full Python 3.12 test suite | 103/103 passed (79 regression + 24 settlement tests) |
+| Isolated resilience scenarios | 5/5 passed |
+| Multiple cumulative partial refunds, reordered/replayed snapshots and cross-payout refund-linked fees | Passed |
+| Fee/FX benchmarks, tolerance, independent bank trace and statement coverage, payout/entry arithmetic, reserve calculations | Passed |
+| Atomic batch rollback, currency/transaction allocation conflicts, protected HTTP ingestion and cash planning API | Passed |
+| Stripe GET-only paginated fixture connector, incomplete and repeated pages | Passed |
+| Dashboard JS syntax and wheel build | Passed |
+| Rendered browser QA (settlement demo, incident and reserve UI) | Required in GitHub CI |
+| Actual merchant Stripe API, Shopify report mapping, bank statement feeds, independent security and production-scale acceptance | Not verified |
+
+No live merchant, tax, fee or FX rate/accuracy claims. The Python 3.10/3.12/3.13 and Chromium CI, immutable GitHub preview release and verified PyPI/MCP Registry workflow remain mandatory.

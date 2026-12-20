@@ -1,5 +1,6 @@
 """Business evidence and metrics; no unobserved loss converted into a financial claim."""
 import json,time
+from . import settlement
 from contextlib import closing
 
 def snapshot(engine):
@@ -9,7 +10,7 @@ def snapshot(engine):
         for r in rows:r["evidence"]=json.loads(r["evidence"])
         counts={r["kind"]:r["n"] for r in db.execute("SELECT kind,COUNT(*) AS n FROM events GROUP BY kind")}
         markers=list(db.execute("SELECT * FROM events WHERE kind IN ('source.heartbeat','source.coverage')"))
-        return {"incidents":rows,"counts":counts,"events":sum(counts.values()),"sources":engine.source_state(markers,now),"alert_quality":engine._quality(db)}
+        return {"settlements":settlement.evaluate(db,now)[0],"incidents":rows,"counts":counts,"events":sum(counts.values()),"sources":engine.source_state(markers,now),"alert_quality":engine._quality(db)}
 
 def investigate(engine,incident_id):
     snap=snapshot(engine)

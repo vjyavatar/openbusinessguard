@@ -49,7 +49,7 @@ def _id(prefix,value):
     return value
 
 def stripe_event(event,allow_test=False):
-    """Snapshot payment_intent.succeeded and full charge.refunded. No thin events."""
+    """Snapshot payment_intent.succeeded and cumulative charge.refunded. No thin events."""
     kind=event.get("type")
     if kind not in ("payment_intent.succeeded","charge.refunded"): return None
     if event.get("livemode") is not True and not allow_test: raise MappingError("Live destination rejected non-live event")
@@ -57,8 +57,11 @@ def stripe_event(event,allow_test=False):
     except (KeyError,TypeError): raise MappingError("Snapshot payload required") from None
     if not isinstance(obj,dict): raise MappingError("Snapshot object required")
     if kind=="charge.refunded":
-        # A partial refund is not positive proof of resolution.
-        if obj.get("refunded") is not True or obj.get("amount_refunded")!=obj.get("amount"): return None
+        # Stripe charge snapshots contain cumulative refunded amount. Validate
+        # against the charge, and let the engine retain the max across deliveries.
+        refunded,total=obj.get("amount_refunded"),obj.get("amount")
+        if type(refunded) is not int or type(total) is not int or not 0<refunded<=total or ((refunded==total)!=(obj.get("refunded") is True)):
+            raise MappingError("Invalid cumulative charge refund")
         p=obj.get("payment_intent"); amount=obj.get("amount_refunded"); normalized="payment.refunded"
     else:
         if obj.get("status")!="succeeded": raise MappingError("Payment not succeeded")

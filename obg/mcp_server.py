@@ -8,7 +8,7 @@ def create_mcp(engine):
     mcp=FastMCP("OpenBusinessGuard")
     @mcp.tool()
     def business_status() -> dict:
-        """Current observed business events, incidents and heartbeat coverage."""
+        """Current observed business events, incidents, explicit source coverage and alert-quality metrics."""
         return snapshot(engine)
     @mcp.tool()
     def inspect_incident(incident_id:str) -> dict:

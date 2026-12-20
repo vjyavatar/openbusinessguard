@@ -36,7 +36,7 @@ Use a dedicated single-shop app, set its client secret as OBG_SHOPIFY_WEBHOOK_SE
 
 ## Coverage
 
-Webhooks can be delayed or lost. No webhook, even valid, produces a source heartbeat. A verified connector must synchronize a complete authoritative order ledger, validate mapped records and report freshness. Use the documented SQLite source contract or implement your own authenticated replay adapter. A missing-order alert is a possible discrepancy after grace; it is not proof no order exists.
+Webhooks can be delayed or lost. No webhook, even valid, produces a source heartbeat. A verified connector must synchronize a complete authoritative order ledger, validate mapped records and report an explicit completeness cutoff. Use the documented SQLite source contract or implement your own authenticated replay adapter. Heartbeats are liveness only. Coverage must be fresh and reach the receipt-time grace deadline; never claim coverage from a mere webhook feed, delayed export or incomplete ledger. A missing-order alert is a possible discrepancy after grace; it is not proof no order exists.
 
 ## Operator API
 
@@ -49,8 +49,12 @@ Loopback only; UI uses a session token. The event API requires OBG_API_KEY; reco
 
 ## Docker
 
-Build with `docker build -t openbusinessguard:0.2.1 .`. On Linux a protected local volume and host networking preserve loopback-only binding. Supply secrets via your controlled configuration; do not put keys on command lines or in image layers. The Dockerfile is supplied but image build/runtime verification was not possible here. For other operating systems, a wheel/native Python service is recommended.
+Build with `docker build -t openbusinessguard:0.3.0 .`. On Linux a protected local volume and host networking preserve loopback-only binding. Supply secrets via your controlled configuration; do not put keys on command lines or in image layers. The Dockerfile is supplied but image build/runtime verification was not possible here. For other operating systems, a wheel/native Python service is recommended.
 
 ## Production acceptance still required
 
 Provider credential provisioning and authentic live account event delivery, source/ledger completeness verification, restore and failover testing, independent security/privacy review, multiuser authorization if needed, load and soak testing, rendered UI check, alert delivery and business runbook integration, operational monitoring. Do not market this release as production-certified.
+
+### Alert-quality control plane
+
+The local authenticated UI can classify the current incident episode through `POST /api/alert-disposition` (incident_id, episode_id, outcome, optional note up to 500 characters); it does not authorize recovery or mutate providers. Stale episode updates are rejected. Use `GET /api/details?id=...` to retrieve the current episode and `GET /api/alert-quality` for rule-level metrics. Both require X-UI-Token and are local-only. A false-alert fraction is measured over conclusively reviewed alert episodes; population FPR requires sampled true negatives and remains null. Inconclusive and unclassified outcomes are reported separately. Treat review notes as local data; do not enter secrets or PII.

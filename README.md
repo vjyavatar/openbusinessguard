@@ -8,7 +8,7 @@
 
 OpenBusinessGuard is a modular, self-hosted infrastructure project for business-process monitoring. It accepts signed payment/order events and normalized business records, continuously checks deterministic business invariants, autonomously prepares evidence-linked investigations, publishes incident alerts, and permits an operator-approved reconciliation request. It never treats an AI answer or an acknowledged request as proof of recovery.
 
-**Status: v0.2.1 developer preview.** Executable end-to-end local reference implementation; not yet live-provider-certified or production-security-reviewed. No business data or API keys are bundled. The open-source license is Apache-2.0.
+**Status: v0.3.0 developer preview.** Executable end-to-end local reference implementation; not yet live-provider-certified or production-security-reviewed. No business data or API keys are bundled. The open-source license is Apache-2.0.
 
 ## Architecture and component map
 
@@ -46,7 +46,7 @@ The operator dashboard is at http://127.0.0.1:8787. A local SDK/connector pushes
 
 ### Supported business scenarios
 
-- Payment without an observed order after grace period and fresh declared order-source coverage.
+- Payment without an observed order after the receipt-time grace period and a fresh authoritative order-coverage cutoff beyond that deadline.
 - Distinct payment IDs for the same order reference (potential duplicate, not confirmed duplicate).
 - Payment/order amount or currency mismatch.
 - Paid order without complete observed fulfilment by deadline.
@@ -81,12 +81,12 @@ The MCP SDK is included in the standard installation. Configure the command in y
 
 ### Source synchronization
 
-If an application/ERP maintains the normalized append-only SQLite event ledger documented in EVENTS.md, the read-only connector replays and authenticates events, then emits coverage heartbeat only after a successful full synchronization:
+If an application/ERP maintains the normalized append-only SQLite event ledger documented in EVENTS.md, the read-only connector replays and authenticates events, then emits an explicit coverage cutoff only after a successful full synchronization:
 ```sh
 openbusinessguard sync --source-db /path/to/merchant-ledger.sqlite3 --source orders
 ```
 
-Schedule execution at an interval shorter than heartbeat freshness. Do not use incomplete extracts for absence detection. For other systems, use the Python SDK or authenticated HTTP contract to implement a trusted source reconciliation connector.
+Schedule execution at an interval shorter than coverage freshness. Do not use incomplete extracts for absence detection. For other systems, use the Python SDK or authenticated HTTP contract to implement a trusted source reconciliation connector.
 
 ### Fault scenarios and QA
 
@@ -121,3 +121,11 @@ Do not claim unique users from registry download events. Ten million downloads i
 ## License and contribution
 
 Apache-2.0; see LICENSE. Contributions welcome for business invariants, event connectors, tests, security documentation and integrations. Avoid introducing actual customer data or credentials in examples. OpenBusinessGuard is a working project name, not a claim of trademark clearance.
+
+## Alert reliability and quality (v0.3.0)
+
+Webhook retries are idempotent by stable delivery ID; distinct deliveries of the same immutable payment or order do not duplicate the business object or restart its grace clock. Order fulfilment or cancellation arriving before creation also establishes positive order evidence. Conflicting object references are rejected. Source liveness is distinct from completeness: a recent heartbeat alone cannot trigger time-based absence alerts. A trusted source coverage cutoff must be current and reach the receipt-time grace deadline. Delayed coverage markers cannot regress the watermark or renew an old cutoff. Positive corrective evidence can resolve an incident independently of coverage freshness.
+
+In the dashboard, select an incident (including resolved incidents) and record an outcome: confirmed, late delivery, benign discrepancy, incorrect rule or inconclusive. This is independent of acknowledgment/recovery. The per-rule table and authenticated `GET /api/alert-quality` report historical detected/reopened episodes, counts by outcome, conclusive review coverage, precision and false-alert fraction = false alerts / conclusively reviewed episodes. Unknown and inconclusive episodes are not treated as negatives. Without sampled true negatives, population false-positive rate is unavailable (JSON null). No real merchant accuracy or alert-rate reduction is claimed; review labels and a live pilot are needed.
+
+**Upgrade:** existing SQLite incidents, audit and event records are retained. Legacy `source.heartbeat` records no longer establish coverage; update trusted source adapters to send `source.coverage` after verifying completeness. Direct provider webhooks are not authoritative absence evidence. The SDK and SQLite connector support the new explicit cutoff.

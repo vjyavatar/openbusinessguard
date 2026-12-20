@@ -1,5 +1,5 @@
 """Actual rendered browser smoke test. CI installs Chromium; no production provider contact."""
-import tempfile,threading
+import tempfile,threading,os
 from pathlib import Path
 from playwright.sync_api import sync_playwright,expect
 from obg.engine import Engine
@@ -10,12 +10,12 @@ with tempfile.TemporaryDirectory() as tmp:
     thread=threading.Thread(target=server.serve_forever,daemon=True);thread.start()
     try:
         with sync_playwright() as p:
-            browser=p.chromium.launch()
+            browser=p.chromium.launch(executable_path=os.environ.get("OBG_QA_CHROMIUM"))
             page=browser.new_page(viewport={"width":1440,"height":900})
             errors=[];page.on("pageerror",lambda e:errors.append(str(e)))
             page.goto(f"http://127.0.0.1:{server.server_port}",wait_until="networkidle")
             expect(page.locator("#open")).to_have_text("4")
-            page.get_by_role("row").filter(has_text="Payment without observed order").click()
+            page.locator("#rows tr").filter(has_text="Payment without observed order").click()
             expect(page.locator("#detail")).to_contain_text("PAY-1042")
             page.get_by_role("button",name="Prepare reconciliation request").click()
             expect(page.locator("#detail")).to_contain_text("State: proposed")
@@ -26,6 +26,11 @@ with tempfile.TemporaryDirectory() as tmp:
             page.get_by_role("button",name="Simulate order recovery").click()
             expect(page.locator("#resolved")).to_have_text("1")
             expect(page.locator("#detail")).to_contain_text("State: verified")
+            page.select_option("#classification","late_delivery")
+            page.locator("#classification-note").fill("Verified delayed delivery")
+            page.get_by_role("button",name="Save alert review").click()
+            expect(page.locator("#detail")).to_contain_text("Recorded: late_delivery")
+            expect(page.locator("#quality-rows tr").filter(has_text="Payment without observed order")).to_contain_text("100.0%")
             page.select_option("#filter","resolved")
             expect(page.locator("#rows")).to_contain_text("Payment without observed order")
             page.set_viewport_size({"width":390,"height":844})

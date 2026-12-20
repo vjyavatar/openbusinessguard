@@ -5,7 +5,9 @@ import time
 from contextlib import closing
 from dataclasses import dataclass
 
-KINDS = {"payment.succeeded", "payment.refunded", "order.created", "order.fulfilled", "order.cancelled", "source.heartbeat"}
+KINDS = {"payment.succeeded", "payment.refunded", "order.created", "order.fulfilled", "order.cancelled", "source.heartbeat", "source.coverage"}
+SOURCE_MARKERS = {"source.heartbeat", "source.coverage"}
+DISPOSITIONS = {"confirmed", "late_delivery", "benign", "incorrect_rule", "inconclusive"}
 ID = re.compile(r"^[A-Za-z0-9_.:-]{1,128}$")
 RULES = {
     "missing_order": ("Payment without observed order", "high", "Check the order system and payment reference. Restore the missing order only after checking for an existing order and obtaining approval."),
@@ -30,6 +32,7 @@ class Engine:
                  object_id TEXT NOT NULL, amount INTEGER, currency TEXT, occurred INTEGER NOT NULL, received INTEGER NOT NULL);
             CREATE INDEX IF NOT EXISTS event_ref ON events(ref);
             CREATE INDEX IF NOT EXISTS event_kind_source ON events(kind,source);
+            CREATE INDEX IF NOT EXISTS event_source_object ON events(source,object_id);
             CREATE TABLE IF NOT EXISTS incidents(
                 id TEXT PRIMARY KEY, rule TEXT NOT NULL, ref TEXT NOT NULL, title TEXT NOT NULL,
                 severity TEXT NOT NULL, state TEXT NOT NULL, evidence TEXT NOT NULL, amount INTEGER,
@@ -37,6 +40,12 @@ class Engine:
             CREATE TABLE IF NOT EXISTS audit(
                 seq INTEGER PRIMARY KEY, incident_id TEXT NOT NULL, action TEXT NOT NULL,
                 at INTEGER NOT NULL, detail TEXT NOT NULL);
+            CREATE INDEX IF NOT EXISTS audit_incident ON audit(incident_id,action,seq);
+            CREATE TABLE IF NOT EXISTS alert_dispositions(
+                episode_id INTEGER PRIMARY KEY REFERENCES audit(seq),
+                outcome TEXT NOT NULL,
+                note TEXT NOT NULL,
+                updated INTEGER NOT NULL);
             """)
     def db(self):
         db = sqlite3.connect(self.path, timeout=10)
@@ -57,7 +66,7 @@ class Engine:
         eid, source, ref, obj = ids
         if source not in {"payments", "orders"}:
             raise ValueError("source must be payments or orders")
-        if kind != "source.heartbeat" and not kind.startswith("payment." if source=="payments" else "order."):
+        if kind not in SOURCE_MARKERS and not kind.startswith("payment." if source=="payments" else "order."):
             raise ValueError("kind/source mismatch")
         amount, currency = event.get("amount"), event.get("currency")
         if kind in {"payment.succeeded","payment.refunded","order.created"}:
@@ -68,6 +77,10 @@ class Engine:
         occurred = event.get("occurred",now)
         if type(occurred) is not int or not 0 <= occurred <= now + 300:
             raise ValueError("Invalid occurred timestamp")
+        if kind in SOURCE_MARKERS and (ref != source or obj != source):
+            raise ValueError("Source marker must identify its source")
+        if kind == "source.coverage" and ("occurred" not in event or occurred > now):
+            raise ValueError("Coverage requires an explicit non-future completeness cutoff")
         row = (eid,kind,source,ref,obj,amount,currency,occurred,now)
         with closing(self.db()) as db, db:
             db.execute("BEGIN IMMEDIATE")
@@ -77,6 +90,12 @@ class Engine:
                 if tuple(old)[:7] != row[:7] or ("occurred" in event and old["occurred"] != occurred):
                     raise ValueError("Conflicting duplicate event id")
                 return False
+            if kind not in SOURCE_MARKERS:
+                previous_ref = db.execute(
+                    "SELECT ref FROM events WHERE source=? AND object_id=? AND kind NOT IN ('source.heartbeat','source.coverage') LIMIT 1",
+                    (source,obj)).fetchone()
+                if previous_ref and previous_ref["ref"] != ref:
+                    raise ValueError("Conflicting shared reference for business object")
             if kind in {"payment.succeeded","payment.refunded","order.created"}:
                 prev = db.execute("SELECT ref,amount,currency FROM events WHERE kind=? AND object_id=?",(kind,obj)).fetchone()
                 if prev and tuple(prev) != (ref,amount,currency):
@@ -88,11 +107,20 @@ class Engine:
         with closing(self.db()) as db, db:
             db.execute("BEGIN IMMEDIATE")
             rows = list(db.execute("SELECT * FROM events ORDER BY occurred,id"))
-            heartbeats = {r["source"]:r["received"] for r in sorted(rows,key=lambda r:r["received"]) if r["kind"]=="source.heartbeat"}
-            fresh = {s:now-heartbeats.get(s,-10**12)<=self.config.freshness for s in ("payments","orders")}
+            sources = self.source_state(rows,now)
+            def covered(source,deadline):
+                state=sources[source]
+                return (state["coverage_fresh"] and state["covered_through"] >= deadline
+                        and now >= deadline)
+            def first_by_object(records):
+                # Replays with a different event ID must not advance a grace-period clock.
+                unique={}
+                for r in sorted(records,key=lambda r:(r["received"],r["occurred"],r["id"])):
+                    unique.setdefault(r["object_id"],r)
+                return unique
             grouped={}
             for r in rows:
-                if r["kind"]!="source.heartbeat":
+                if r["kind"] not in SOURCE_MARKERS:
                     grouped.setdefault(r["ref"],[]).append(r)
             found={}
             def emit(rule, ref, evidence, amount=None, currency=None):
@@ -101,15 +129,18 @@ class Engine:
                 def of(k):
                     return [r for r in group if r["kind"]==k]
                 # Deduplicate by immutable business object, not just delivery ID.
-                payments={r["object_id"]:r for r in of("payment.succeeded")}
-                refunds={r["object_id"]:r for r in of("payment.refunded")}
+                payments=first_by_object(of("payment.succeeded"))
+                refunds=first_by_object(of("payment.refunded"))
                 active=[r for key,r in payments.items() if key not in refunds or refunds[key]["amount"]<r["amount"] or refunds[key]["currency"]!=r["currency"]]
-                orders=of("order.created")
+                orders=list(first_by_object(of("order.created")).values())
                 order_ids={r["object_id"] for r in orders}
                 cancelled=[r for r in of("order.cancelled") if not order_ids or r["object_id"] in order_ids]
                 fulfilled=[r for r in of("order.fulfilled") if r["object_id"] in order_ids]
                 all_fulfilled=bool(order_ids) and order_ids <= {r["object_id"] for r in fulfilled}
-                if not orders and active and now-min(r["received"] for r in active)>=self.config.missing_after and fresh["orders"]:
+                # A signed fulfilment or cancellation is also positive evidence the
+                # order exists, even when its creation delivery has not arrived.
+                observed_order=bool(orders or of("order.fulfilled") or of("order.cancelled"))
+                if not observed_order and active and covered("orders",min(r["received"] for r in active)+self.config.missing_after):
                     currs={r["currency"] for r in active}
                     emit("missing_order",ref,active,sum(r["amount"] for r in active) if len(currs)==1 else None,next(iter(currs)) if len(currs)==1 else None)
                 if len(active)>1:
@@ -118,7 +149,7 @@ class Engine:
                     p,o=active[0],orders[-1]
                     if (p["amount"],p["currency"])!=(o["amount"],o["currency"]):
                         emit("amount_mismatch",ref,[p,o])
-                if orders and active and not all_fulfilled and not cancelled and now-min(r["received"] for r in orders)>=self.config.fulfil_after and fresh["orders"]:
+                if orders and active and not all_fulfilled and not cancelled and covered("orders",min(r["received"] for r in orders)+self.config.fulfil_after):
                     emit("fulfilment_delay",ref,orders+active)
                 if cancelled and active:
                     emit("cancelled_paid",ref,cancelled+active)
@@ -148,7 +179,7 @@ class Engine:
                 pids={r["object_id"] for r in group if r["kind"]=="payment.succeeded"}
                 all_refunded=bool(pids) and pids <= refund_ids
                 clear={
-                    "missing_order":"order.created" in kinds or all_refunded,
+                    "missing_order":bool(kinds & {"order.created","order.fulfilled","order.cancelled"}) or all_refunded,
                     "duplicate_payment":bool(refund_ids) and len(pids-refund_ids)<=1,
                     "amount_mismatch":all_refunded,
                     "fulfilment_delay":(bool(order_ids) and order_ids <= fulfilled_ids) or all_refunded,
@@ -157,10 +188,95 @@ class Engine:
                 if clear:
                     db.execute("UPDATE incidents SET state='resolved',updated=? WHERE id=?",(now,key))
                     self.audit(db,key,"resolved",now,"Observed corrective business event; no provider mutation performed")
-            result={"sources":{s:{"fresh":fresh[s],"last_heartbeat":heartbeats.get(s)} for s in fresh},"events":len(rows),"incidents":[dict(r) for r in db.execute("SELECT * FROM incidents ORDER BY CASE state WHEN 'open' THEN 0 WHEN 'reviewed' THEN 1 ELSE 2 END, updated DESC,id")]}
+            result={"sources":sources,"alert_quality":self._quality(db),"events":len(rows),"incidents":[dict(r) for r in db.execute("SELECT * FROM incidents ORDER BY CASE state WHEN 'open' THEN 0 WHEN 'reviewed' THEN 1 ELSE 2 END, updated DESC,id")]}
             for r in result["incidents"]:
                 r["evidence"]=json.loads(r["evidence"])
             return result
+    def source_state(self,rows,now):
+        """Heartbeat indicates liveness only; coverage is a trusted explicit cutoff.
+
+        Out-of-order marker delivery cannot advance coverage beyond the declared cutoff
+        or regress a previously observed watermark. Old cutoffs cannot become fresh
+        simply by arriving again.
+        """
+        states={}
+        for source in ("payments","orders"):
+            markers=[r for r in rows if r["source"]==source and r["kind"] in SOURCE_MARKERS]
+            heartbeat=max((r["received"] for r in markers),default=None)
+            cover=max((r for r in markers if r["kind"]=="source.coverage"),
+                      key=lambda r:(r["occurred"],r["received"],r["id"]),default=None)
+            cutoff=cover["occurred"] if cover else None
+            coverage_fresh=bool(cover and 0<=now-cutoff<=self.config.freshness
+                                and 0<=now-cover["received"]<=self.config.freshness)
+            states[source]={"fresh":bool(heartbeat is not None and 0<=now-heartbeat<=self.config.freshness),
+                            "last_heartbeat":heartbeat,"coverage_fresh":coverage_fresh,
+                            "covered_through":cutoff,"coverage_received":cover["received"] if cover else None}
+        return states
+
+    @staticmethod
+    def _episode(db,key):
+        row=db.execute("""SELECT a.seq AS episode_id,a.at AS detected_at,d.outcome,d.note,d.updated
+                         FROM audit a LEFT JOIN alert_dispositions d ON d.episode_id=a.seq
+                         WHERE a.incident_id=? AND a.action IN ('detected','reopened')
+                         ORDER BY a.seq DESC LIMIT 1""",(key,)).fetchone()
+        return dict(row) if row else None
+
+    def disposition(self,key):
+        with closing(self.db()) as db:
+            return self._episode(db,key)
+
+    def classify_alert(self,key,episode_id,outcome,note="",now=None):
+        """Operator judgement, not inferred from resolution; never changes recovery state."""
+        now=int(time.time()) if now is None else now
+        if (not isinstance(key,str) or type(episode_id) is not int
+                or not isinstance(outcome,str) or outcome not in DISPOSITIONS
+                or not isinstance(note,str) or len(note)>500):
+            raise ValueError("Invalid episode, outcome or note")
+        note=note.strip()
+        with closing(self.db()) as db,db:
+            db.execute("BEGIN IMMEDIATE")
+            episode=self._episode(db,key)
+            if not episode or episode["episode_id"]!=episode_id:
+                raise ValueError("Unknown or superseded alert episode")
+            if episode["outcome"]==outcome and episode["note"]==note:
+                return episode
+            db.execute("""INSERT INTO alert_dispositions VALUES (?,?,?,?)
+                ON CONFLICT(episode_id) DO UPDATE SET outcome=excluded.outcome,
+                note=excluded.note,updated=excluded.updated""",(episode_id,outcome,note,now))
+            # Audit revision without raw operator notes; note remains in local disposition.
+            self.audit(db,key,"alert_classified",now,
+                       json.dumps({"episode_id":episode_id,"previous":episode["outcome"],"outcome":outcome}))
+            return self._episode(db,key)
+
+    @staticmethod
+    def _quality(db):
+        """Per-rule false-alert fraction among conclusively reviewed alert episodes.
+
+        True negatives are not labeled, so the population FP/(FP+TN) rate is
+        deliberately null. A resolution or acknowledgement is not a classification.
+        """
+        result={rule:{"rule":rule,"title":title,"episodes":0,"confirmed":0,"late_delivery":0,
+                     "benign":0,"incorrect_rule":0,"inconclusive":0,"unclassified":0}
+                for rule,(title,_,_) in RULES.items()}
+        for row in db.execute("""SELECT i.rule,d.outcome,COUNT(*) AS n FROM audit a
+          JOIN incidents i ON i.id=a.incident_id
+          LEFT JOIN alert_dispositions d ON d.episode_id=a.seq
+          WHERE a.action IN ('detected','reopened') GROUP BY i.rule,d.outcome"""):
+            bucket=result[row["rule"]];bucket["episodes"]+=row["n"]
+            bucket[row["outcome"] or "unclassified"]+=row["n"]
+        for b in result.values():
+            b["false_alerts"]=b["late_delivery"]+b["benign"]+b["incorrect_rule"]
+            b["conclusive_reviews"]=b["confirmed"]+b["false_alerts"]
+            b["review_coverage"]=b["conclusive_reviews"]/b["episodes"] if b["episodes"] else None
+            b["false_alert_fraction"]=b["false_alerts"]/b["conclusive_reviews"] if b["conclusive_reviews"] else None
+            b["precision"]=b["confirmed"]/b["conclusive_reviews"] if b["conclusive_reviews"] else None
+            b["population_false_positive_rate"]=None
+        return list(result.values())
+
+    def alert_quality(self):
+        with closing(self.db()) as db:
+            return self._quality(db)
+
     @staticmethod
     def audit(db,key,action,now,detail):
         db.execute("INSERT INTO audit(incident_id,action,at,detail) VALUES (?,?,?,?)",(key,action,now,detail))

@@ -6,7 +6,7 @@ def run():
     with tempfile.TemporaryDirectory() as d:
         e=Engine(Path(d)/"faults.sqlite3",Config(2,10,5))
         event=dict(id="P",source="payments",kind="payment.succeeded",ref="R",object_id="P",amount=2499,currency="USD")
-        heartbeat=dict(id="H",source="orders",kind="source.heartbeat",ref="orders",object_id="orders")
+        heartbeat=dict(id="H",source="orders",kind="source.coverage",ref="orders",object_id="orders",occurred=103)
         checks={}
         checks["delivery_replay"]=e.ingest(event,100) and not e.ingest(event,101)
         checks["missing_coverage_no_alert"]=not e.scan(103)["incidents"]

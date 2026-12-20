@@ -13,5 +13,13 @@ class Client:
              headers={"Content-Type":"application/json","X-API-Key":self.key})
         with urllib.request.urlopen(req,timeout=15) as r:return json.load(r)
     def heartbeat(self,source,delivery_id=None):
-        """Use only after a completed source reconciliation, never merely a provider webhook."""
+        """Report connector liveness only; does not establish absence coverage."""
         return self.send(dict(id=delivery_id or uuid.uuid4().hex,kind="source.heartbeat",source=source,ref=source,object_id=source))
+
+    def coverage(self,source,covered_through,delivery_id=None):
+        """Assert complete authoritative source coverage through an explicit Unix cutoff.
+        Call only after all records from the complete snapshot have been accepted.
+        """
+        if type(covered_through) is not int:raise ValueError("Integer cutoff required")
+        return self.send(dict(id=delivery_id or uuid.uuid4().hex,kind="source.coverage",
+                              source=source,ref=source,object_id=source,occurred=covered_through))

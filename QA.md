@@ -32,3 +32,16 @@ Evidence: https://github.com/vjyavatar/openbusinessguard/actions/runs/5054936767
 ## v0.2.1 distribution gates
 
 Version 0.2.1 adds package metadata and a release manifest for the MCP Registry. MCP is now included in the standard install. The distribution workflow begins only on successful main-branch QA and when the release tag points at the tested commit. It checks the package, authenticates to PyPI using OIDC, confirms public artifact hashes and only then registers the MCP server. Registry publication status is recorded by its separate GitHub Actions workflow, not inferred from local tests.
+
+## v0.3.0 release candidate QA
+
+| Gate | Result |
+|---|---|
+| Local Python 3.12 unit/integration tests, including signed provider fixtures, review API auth and episode accounting | 79/79 passed |
+| Isolated resilience scenarios | 5/5 passed |
+| Late/reordered coverage, duplicate business objects, lifecycle events preceding creation, refund before payment, stale completeness, revision and reopened episodes | Passed |
+| Dashboard JavaScript syntax and local wheel build | Passed |
+| Rendered browser review and recovery | Required in GitHub CI; local Chromium could not launch |
+| Live Stripe/Shopify pilot and measured alert-quality impact | Not yet verified |
+
+Metrics are based on operator-confirmed alert episodes; false-alert fraction is not the population false-positive rate, because true negatives are not labeled. The existing test matrix, rendered browser and registry publication gates remain mandatory.

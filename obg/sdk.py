@@ -9,7 +9,15 @@ class Client:
         if not key:raise ValueError("Ingestion key required")
         self.base=f"http://127.0.0.1:{port}";self.key=key
     def send(self,event):
-        req=urllib.request.Request(self.base+"/api/events",data=json.dumps(event).encode(),
+        return self._post("/api/events",event)
+    def settlement(self, record):
+        """Submit a normalized trusted settlement snapshot (see SETTLEMENT.md)."""
+        return self._post("/api/settlement",record)
+    def settlement_batch(self, records):
+        """Atomically submit a collection of normalized settlement snapshots."""
+        return self._post("/api/settlement",records)
+    def _post(self,path,event):
+        req=urllib.request.Request(self.base+path,data=json.dumps(event).encode(),
              headers={"Content-Type":"application/json","X-API-Key":self.key})
         with urllib.request.urlopen(req,timeout=15) as r:return json.load(r)
     def heartbeat(self,source,delivery_id=None):

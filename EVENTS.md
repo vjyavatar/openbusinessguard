@@ -17,14 +17,14 @@ Identifiers are 1–128 characters: letters, numbers, underscore, dot, colon, hy
 
 Kinds:
 - payment.succeeded: payments, original payment reference
-- payment.refunded: payments, original payment reference, one immutable refund event (full or partial)
+- payment.refunded: payments, original payment reference, cumulative refunded amount snapshot (full or partial), not an increment; distinct delivery IDs may report increasing amounts
 - order.created: orders, original order reference, amount and currency
 - order.fulfilled: orders, original order object_id
 - order.cancelled: orders, original order object_id
 - source.heartbeat: either source; use source as ref/object_id, unique id each heartbeat, omit amount and currency. Liveness only, never absence coverage.
 - source.coverage: either source; use source as ref/object_id, unique id per completed reconciliation, explicit occurred = trusted completeness cutoff in Unix seconds (not future); omit amount and currency.
 
-POST returns 201 for new event, 200 for identical retry, 400 for invalid/conflicting event, 401 if key missing/incorrect. The scan uses ingestion time for grace periods, not provider timestamps, to avoid false incident flags caused by delayed delivery. An accepted event can be replayed safely with the same ID. Identical object deliveries do not advance the earliest receipt clock. Time-based rules require a fresh coverage cutoff at or after the receipt-time deadline; old or reordered markers never move the watermark backward or refresh an old cutoff. A fulfilment or cancellation establishes positive order evidence even before create arrives.
+POST returns 201 for new event, 200 for identical retry, 400 for invalid/conflicting event, 401 if key missing/incorrect. The scan uses ingestion time for grace periods, not provider timestamps, to avoid false incident flags caused by delayed delivery. An accepted event can be replayed safely with the same ID. Refund snapshots for the same payment/currency are reconciled by maximum cumulative amount so replay and late lower snapshots never double-count. Exact full refunded amount is required for recovery; a partial or overlarge amount cannot close an incident. This is provider-reported charge state, not proof of a customer bank credit. Multiple unrelated successful charges per payment intent, refund failure/reversal lifecycle and chargebacks need further business-domain mapping. Identical object deliveries do not advance the earliest receipt clock. Time-based rules require a fresh coverage cutoff at or after the receipt-time deadline; old or reordered markers never move the watermark backward or refresh an old cutoff. A fulfilment or cancellation establishes positive order evidence even before create arrives.
 
 ## Local synthetic test connector (no external provider)
 
@@ -65,3 +65,5 @@ Only authentic observed provider or business events belong here. Do not store sy
 ## Webhook contract
 
 The dedicated gateway verifies the provider signature over original request bytes, checks the configured source and maps allowed snapshot fields to the above normalized event schema. See DEPLOYMENT.md. It rejects unmapped or invalid payloads and deduplicates stable events. It does not automatically declare source coverage.
+
+Settlement observations use a separate schema and endpoint; see SETTLEMENT.md.

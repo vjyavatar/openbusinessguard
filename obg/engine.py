@@ -4,6 +4,7 @@ import sqlite3
 import time
 from contextlib import closing
 from dataclasses import dataclass
+from . import settlement
 
 KINDS = {"payment.succeeded", "payment.refunded", "order.created", "order.fulfilled", "order.cancelled", "source.heartbeat", "source.coverage"}
 SOURCE_MARKERS = {"source.heartbeat", "source.coverage"}
@@ -16,6 +17,7 @@ RULES = {
     "fulfilment_delay": ("Fulfilment overdue", "medium", "Check fulfilment queue and outstanding stock. Assign the order for manual resolution."),
     "cancelled_paid": ("Cancelled order with unrefunded payment", "high", "Review the cancellation and refund policy; confirm the payment status before approving a refund."),
 }
+RULES.update(settlement.SETTLEMENT_RULES)
 @dataclass(frozen=True)
 class Config:
     missing_after: int = 120
@@ -47,6 +49,7 @@ class Engine:
                 note TEXT NOT NULL,
                 updated INTEGER NOT NULL);
             """)
+            settlement.prepare_schema(db)
     def db(self):
         db = sqlite3.connect(self.path, timeout=10)
         db.row_factory = sqlite3.Row
@@ -96,10 +99,15 @@ class Engine:
                     (source,obj)).fetchone()
                 if previous_ref and previous_ref["ref"] != ref:
                     raise ValueError("Conflicting shared reference for business object")
-            if kind in {"payment.succeeded","payment.refunded","order.created"}:
+            if kind in {"payment.succeeded","order.created"}:
                 prev = db.execute("SELECT ref,amount,currency FROM events WHERE kind=? AND object_id=?",(kind,obj)).fetchone()
                 if prev and tuple(prev) != (ref,amount,currency):
                     raise ValueError("Conflicting immutable object")
+            if kind=="payment.refunded":
+                # Refunded amounts are cumulative snapshots, not additional
+                # debits. Keep older deliveries for audit; never add snapshots.
+                previous=db.execute("SELECT currency FROM events WHERE kind='payment.refunded' AND object_id=? LIMIT 1",(obj,)).fetchone()
+                if previous and previous["currency"]!=currency:raise ValueError("Conflicting refund currency")
             db.execute("INSERT INTO events VALUES (?,?,?,?,?,?,?,?,?)",row)
         return True
     def scan(self, now=None):
@@ -130,8 +138,14 @@ class Engine:
                     return [r for r in group if r["kind"]==k]
                 # Deduplicate by immutable business object, not just delivery ID.
                 payments=first_by_object(of("payment.succeeded"))
-                refunds=first_by_object(of("payment.refunded"))
-                active=[r for key,r in payments.items() if key not in refunds or refunds[key]["amount"]<r["amount"] or refunds[key]["currency"]!=r["currency"]]
+                refunds={}
+                for r in of("payment.refunded"):
+                    prior=refunds.get(r["object_id"])
+                    if prior is None or r["amount"]>prior["amount"]:refunds[r["object_id"]]=r
+                active=[r for key,r in payments.items() if key not in refunds or refunds[key]["amount"]!=r["amount"] or refunds[key]["currency"]!=r["currency"]]
+                def outstanding(r):
+                    refund=refunds.get(r["object_id"])
+                    return r["amount"]-refund["amount"] if refund and refund["currency"]==r["currency"] and refund["amount"]<=r["amount"] else r["amount"]
                 orders=list(first_by_object(of("order.created")).values())
                 order_ids={r["object_id"] for r in orders}
                 cancelled=[r for r in of("order.cancelled") if not order_ids or r["object_id"] in order_ids]
@@ -142,7 +156,7 @@ class Engine:
                 observed_order=bool(orders or of("order.fulfilled") or of("order.cancelled"))
                 if not observed_order and active and covered("orders",min(r["received"] for r in active)+self.config.missing_after):
                     currs={r["currency"] for r in active}
-                    emit("missing_order",ref,active,sum(r["amount"] for r in active) if len(currs)==1 else None,next(iter(currs)) if len(currs)==1 else None)
+                    emit("missing_order",ref,active+[refunds[r["object_id"]] for r in active if r["object_id"] in refunds],sum(outstanding(r) for r in active) if len(currs)==1 else None,next(iter(currs)) if len(currs)==1 else None)
                 if len(active)>1:
                     emit("duplicate_payment",ref,active)
                 if len(active)==1 and len({r["object_id"] for r in orders})==1:
@@ -153,6 +167,9 @@ class Engine:
                     emit("fulfilment_delay",ref,orders+active)
                 if cancelled and active:
                     emit("cancelled_paid",ref,cancelled+active)
+            settlements,verdicts=settlement.evaluate(db,now)
+            for (rule,scope),(matched,ids,amount,currency) in verdicts.items():
+                if matched:found[f"{rule}:{scope}"]=(rule,scope,sorted(ids),amount,currency)
             existing={r["id"]:r for r in db.execute("SELECT * FROM incidents")}
             for key,(rule,ref,evidence,amount,currency) in found.items():
                 title,severity,recommendation=RULES[rule]
@@ -171,11 +188,20 @@ class Engine:
             for key, old in existing.items():
                 if key in found or old["state"]=="resolved":
                     continue
+                if old["rule"] in settlement.SETTLEMENT_RULES:
+                    verdict=verdicts.get((old["rule"],old["ref"]))
+                    if verdict and verdict[0] is False:
+                        db.execute("UPDATE incidents SET state='resolved',evidence=?,updated=? WHERE id=?",(json.dumps(sorted(verdict[1])),now,key))
+                        self.audit(db,key,"resolved",now,"Positive settlement reconciliation evidence; no provider mutation")
+                    continue
                 group=grouped.get(old["ref"],[])
                 kinds={r["kind"] for r in group}
                 order_ids={r["object_id"] for r in group if r["kind"]=="order.created"}
                 fulfilled_ids={r["object_id"] for r in group if r["kind"]=="order.fulfilled"}
-                refund_ids={r["object_id"] for r in group if r["kind"]=="payment.refunded" and any(p["kind"]=="payment.succeeded" and p["object_id"]==r["object_id"] and p["currency"]==r["currency"] and p["amount"]<=r["amount"] for p in group)}
+                refund_ids={r["object_id"] for r in group if r["kind"]=="payment.refunded" and any(p["kind"]=="payment.succeeded" and p["object_id"]==r["object_id"] and p["currency"]==r["currency"] and p["amount"]==r["amount"] for p in group)}
+                refund_ids={obj for obj in refund_ids if not any(
+                    r["kind"]=="payment.refunded" and r["object_id"]==obj and any(
+                    p["kind"]=="payment.succeeded" and p["object_id"]==obj and (r["currency"]!=p["currency"] or r["amount"]>p["amount"]) for p in group) for r in group)}
                 pids={r["object_id"] for r in group if r["kind"]=="payment.succeeded"}
                 all_refunded=bool(pids) and pids <= refund_ids
                 clear={
@@ -188,7 +214,7 @@ class Engine:
                 if clear:
                     db.execute("UPDATE incidents SET state='resolved',updated=? WHERE id=?",(now,key))
                     self.audit(db,key,"resolved",now,"Observed corrective business event; no provider mutation performed")
-            result={"sources":sources,"alert_quality":self._quality(db),"events":len(rows),"incidents":[dict(r) for r in db.execute("SELECT * FROM incidents ORDER BY CASE state WHEN 'open' THEN 0 WHEN 'reviewed' THEN 1 ELSE 2 END, updated DESC,id")]}
+            result={"settlements":settlements,"sources":sources,"alert_quality":self._quality(db),"events":len(rows),"incidents":[dict(r) for r in db.execute("SELECT * FROM incidents ORDER BY CASE state WHEN 'open' THEN 0 WHEN 'reviewed' THEN 1 ELSE 2 END, updated DESC,id")]}
             for r in result["incidents"]:
                 r["evidence"]=json.loads(r["evidence"])
             return result
@@ -293,6 +319,7 @@ class Engine:
             return [dict(r) for r in db.execute("SELECT action,at,detail FROM audit WHERE incident_id=? ORDER BY seq",(key,))]
     def evidence(self,key):
         with closing(self.db()) as db:
-            r=db.execute("SELECT ref FROM incidents WHERE id=?",(key,)).fetchone()
+            r=db.execute("SELECT ref,rule FROM incidents WHERE id=?",(key,)).fetchone()
             if not r: return []
+            if r["rule"] in settlement.SETTLEMENT_RULES:return settlement.evidence(db,r["ref"])
             return [dict(e) for e in db.execute("SELECT * FROM events WHERE ref=? ORDER BY occurred,id",(r["ref"],))]

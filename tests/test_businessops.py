@@ -170,7 +170,7 @@ class GatewayTests(unittest.TestCase):
     def test_full_refund_mapping(self):
         d=self.stripe();d["type"]="charge.refunded";d["data"]["object"].update(refunded=True,amount_refunded=1250,amount=1250,payment_intent="pi_123")
         self.assertEqual(stripe_event(d,True)["kind"],"payment.refunded")
-        d["data"]["object"]["refunded"]=False;self.assertIsNone(stripe_event(d,True))
+        d["data"]["object"].update(refunded=False,amount_refunded=500);self.assertEqual(stripe_event(d,True)["amount"],500)
     def shop(self,d,topic="orders/create",shop="merchant.myshopify.com"):
         sig=base64.b64encode(hmac.new(self.shop_secret.encode(),json.dumps(d).encode(),hashlib.sha256).digest()).decode()
         return self.post("/webhooks/shopify",d,{"X-Shopify-Hmac-Sha256":sig,"X-Shopify-Shop-Domain":shop,"X-Shopify-Topic":topic,"X-Shopify-Webhook-Id":"delivery-1"})

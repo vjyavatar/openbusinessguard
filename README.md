@@ -8,7 +8,7 @@
 
 OpenBusinessGuard is a modular, self-hosted infrastructure project for business-process monitoring. It accepts signed payment/order events and normalized business records, continuously checks deterministic business invariants, autonomously prepares evidence-linked investigations, publishes incident alerts, and permits an operator-approved reconciliation request. It never treats an AI answer or an acknowledged request as proof of recovery.
 
-**Status: v0.3.0 developer preview.** Executable end-to-end local reference implementation; not yet live-provider-certified or production-security-reviewed. No business data or API keys are bundled. The open-source license is Apache-2.0.
+**Status: v0.4.0 developer preview.** Executable end-to-end local reference implementation; not yet live-provider-certified or production-security-reviewed. No business data or API keys are bundled. The open-source license is Apache-2.0.
 
 ## Architecture and component map
 
@@ -52,7 +52,7 @@ The operator dashboard is at http://127.0.0.1:8787. A local SDK/connector pushes
 - Paid order without complete observed fulfilment by deadline.
 - Cancelled order with active payment.
 
-Source connectors must use stable shared references. Multi-payment orders, revised order totals, partial fulfilments, incremental refund reconciliation, chargebacks and multi-merchant tenancy require future domain handling. Never equate exposure with proven revenue loss.
+Source connectors must use stable shared references. Multi-payment orders, revised order totals, partial fulfilments, chargeback lifecycle reconciliation and multi-merchant tenancy require future domain handling. Never equate exposure with proven revenue loss.
 
 ### Signed provider gateway
 
@@ -63,7 +63,7 @@ openbusinessguard gateway --db /protected/path/obg-live.sqlite3
 
 Gateway listens on 127.0.0.1:8788. Use a hardened TLS reverse proxy exposing **only** /webhooks/stripe and /webhooks/shopify. See [DEPLOYMENT.md](DEPLOYMENT.md) for precise provider requirements and limitations. This release does not provision or register any merchant accounts or webhook subscriptions.
 
-Stripe receives snapshot payment_intent.succeeded and fully refunded charge.refunded, Shopify receives orders/create, orders/fulfilled and orders/cancelled. Both verify signatures over actual raw bytes and minimize stored data. Direct webhooks do not establish absence coverage; use a trusted completed source synchronization.
+Stripe receives snapshot payment_intent.succeeded and cumulative charge.refunded (including partial refunds), Shopify receives orders/create, orders/fulfilled and orders/cancelled. Both verify signatures over actual raw bytes and minimize stored data. Direct webhooks do not establish absence coverage; use a trusted completed source synchronization.
 
 ### Automatic investigation and recovery
 
@@ -129,3 +129,12 @@ Webhook retries are idempotent by stable delivery ID; distinct deliveries of the
 In the dashboard, select an incident (including resolved incidents) and record an outcome: confirmed, late delivery, benign discrepancy, incorrect rule or inconclusive. This is independent of acknowledgment/recovery. The per-rule table and authenticated `GET /api/alert-quality` report historical detected/reopened episodes, counts by outcome, conclusive review coverage, precision and false-alert fraction = false alerts / conclusively reviewed episodes. Unknown and inconclusive episodes are not treated as negatives. Without sampled true negatives, population false-positive rate is unavailable (JSON null). No real merchant accuracy or alert-rate reduction is claimed; review labels and a live pilot are needed.
 
 **Upgrade:** existing SQLite incidents, audit and event records are retained. Legacy `source.heartbeat` records no longer establish coverage; update trusted source adapters to send `source.coverage` after verifying completeness. Direct provider webhooks are not authoritative absence evidence. The SDK and SQLite connector support the new explicit cutoff.
+
+
+## Settlement reconciliation and cash planning (v0.4.0)
+
+OpenBusinessGuard now compares three independent, scoped observations: a complete processor transaction ledger, the processor's reported payout, and posted bank credits from an independently sourced statement. It surfaces gross sales, distinct refunds, observed fees including those linked to refunded payments, explicitly identified FX charges, signed adjustments, expected versus declared payout, bank deposit differences, and optional operator-configured cash reserves. The dashboard's **Load settlement demo** presents a synthetic $100 payment, two partial refunds, fees, and a $3 unexplained deposit difference. Real funds are never moved.
+
+Stripe automatic standard bank payouts can be fetched using the optional GET-only restricted-key synchronization command. Shopify Payments reports and bank records can be mapped to the normalized JSON contract and imported locally. Fee and FX mismatch checks require independent, explicitly configured expectations; missing benchmarks are unknown. No assumed processing fee rate, FX rate, or tax percentage is bundled. Cash reserve is separate from reconciliation and is not tax advice or a profit calculation.
+
+See [SETTLEMENT.md](SETTLEMENT.md) for the import/API contract, source prerequisites, exact rules, support boundaries, and example. Provider API behavior is fixture-tested; live credentials, merchant certification, direct Shopify Payments API and automated bank feeds are not included or verified.

@@ -5,6 +5,10 @@ from .observability import snapshot,investigate
 from .agent import investigate as model_investigate
 
 HYPOTHESES={
+    "missing_prepaid_payment":["Checkout not completed","Payment delivery delayed","Incorrect reference or prepayment policy"],
+    "refund_without_payment":["Original capture missing from source history","Incorrect refund reference","Late payment delivery"],
+    "refund_integrity":["Refund amount/currency mapping error","Provider correction or unsupported refund lifecycle","Wrong original capture"],
+    "settlement_payout_overdue":["Processor hold or funding delay","Bank holiday or revised schedule","Payout processing backlog"],
     "missing_order":["Order creation delayed or failed","Reference mapping error","Incomplete order coverage"],
     "duplicate_payment":["Distinct payments intentionally split","Repeated payment request","Reference reuse"],
     "amount_mismatch":["Discount, tax or currency mismatch","Partial or revised payment","Incorrect reference"],

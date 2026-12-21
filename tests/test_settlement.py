@@ -74,7 +74,7 @@ class SettlementTests(unittest.TestCase):
         self.assertEqual(self.rules(10001)["settlement_bank_trace_mismatch"]["state"],"resolved")
     def test_pending_payout_no_bank_alert(self):
         self.payout(status="pending");self.ledger();self.bank(None)
-        self.assertEqual(self.rules(),{});self.assertFalse(self.batch()["verified"])
+        self.assertEqual(set(self.rules()),{"settlement_payout_overdue"});self.assertFalse(self.batch()["verified"])
     def test_wrong_window_not_verified(self):
         self.payout();self.bank(7500,start=9600);self.ledger()
         self.assertFalse(self.batch()["bank_coverage_complete"])

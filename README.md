@@ -8,7 +8,7 @@
 
 OpenBusinessGuard is a modular, self-hosted infrastructure project for business-process monitoring. It accepts signed payment/order events and normalized business records, continuously checks deterministic business invariants, autonomously prepares evidence-linked investigations, publishes incident alerts, and permits an operator-approved reconciliation request. It never treats an AI answer or an acknowledged request as proof of recovery.
 
-**Status: v0.4.0 developer preview.** Executable end-to-end local reference implementation; not yet live-provider-certified or production-security-reviewed. No business data or API keys are bundled. The open-source license is Apache-2.0.
+**Status: v0.5.0 developer preview.** Executable end-to-end local reference implementation; not yet live-provider-certified or production-security-reviewed. No business data or API keys are bundled. The open-source license is Apache-2.0.
 
 ## Architecture and component map
 
@@ -44,13 +44,25 @@ openbusinessguard --db /protected/path/obg-live.sqlite3
 
 The operator dashboard is at http://127.0.0.1:8787. A local SDK/connector pushes events to the authenticated local ingestion endpoint. The API and operator interface never bind publicly.
 
-### Supported business scenarios
+### Supported business scenarios (17 detection rules)
 
 - Payment without an observed order after the receipt-time grace period and a fresh authoritative order-coverage cutoff beyond that deadline.
 - Distinct payment IDs for the same order reference (potential duplicate, not confirmed duplicate).
 - Payment/order amount or currency mismatch.
 - Paid order without complete observed fulfilment by deadline.
 - Cancelled order with active payment.
+- Required prepaid order without observed positive payment (explicit prepayment marker and complete payment coverage).
+- Refund without original payment (after grace and complete payment coverage).
+- Refund amount greater than original captured payment or conflicting currency.
+- Nine settlement rules (listed below, including overdue processor payouts).
+
+Discover the full current executable rule catalog without starting a server:
+```sh
+openbusinessguard scenarios
+openbusinessguard scenarios --search refund --json
+```
+
+In the isolated dashboard demo, **Load additional scenarios** loads four synthetic examples without contacting any external system. The alert-quality table includes all 17 rules. See [SCENARIOS.md](SCENARIOS.md) for the full coverage, examples and limitations.
 
 Source connectors must use stable shared references. Multi-payment orders, revised order totals, partial fulfilments, chargeback lifecycle reconciliation and multi-merchant tenancy require future domain handling. Never equate exposure with proven revenue loss.
 
@@ -138,3 +150,7 @@ OpenBusinessGuard now compares three independent, scoped observations: a complet
 Stripe automatic standard bank payouts can be fetched using the optional GET-only restricted-key synchronization command. Shopify Payments reports and bank records can be mapped to the normalized JSON contract and imported locally. Fee and FX mismatch checks require independent, explicitly configured expectations; missing benchmarks are unknown. No assumed processing fee rate, FX rate, or tax percentage is bundled. Cash reserve is separate from reconciliation and is not tax advice or a profit calculation.
 
 See [SETTLEMENT.md](SETTLEMENT.md) for the import/API contract, source prerequisites, exact rules, support boundaries, and example. Provider API behavior is fixture-tested; live credentials, merchant certification, direct Shopify Payments API and automated bank feeds are not included or verified.
+
+## Expanded business scenario coverage (v0.5.0)
+
+The new prepaid order rule requires explicit `order.payment_required` evidence from a trusted business adapter, not a guess from an ordinary order webhook. The orphan-refund rule waits for fresh authoritative payment coverage; a positive refund amount/currency contradiction is flagged immediately. The overdue payout rule requires an actual provider snapshot observed after the expected arrival plus grace, not a stale pending snapshot. None of these rules issues payments, sends refunds, or retries transfers. See [SCENARIOS.md](SCENARIOS.md).

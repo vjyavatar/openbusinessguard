@@ -11,6 +11,7 @@ from contextlib import closing
 from collections import defaultdict
 
 SETTLEMENT_RULES = {
+    "settlement_payout_overdue": ("Processor payout overdue", "medium", "Refresh the processor payout status and review the expected arrival date, bank schedule and payout hold. Do not retry or transfer funds automatically."),
     "settlement_fee_mismatch": ("Unexpected settlement fee", "high", "Compare observed fees with independently approved contract fee expectations; investigate any discrepancy."),
     "settlement_fx_mismatch": ("Foreign exchange discrepancy", "high", "Compare converted gross with the time- and currency-matched approved FX benchmark; verify spread, rounding and conversion charges."),
     "settlement_entry_mismatch": ("Ledger entry arithmetic mismatch", "high", "Check provider balance transaction gross, fee and net against source evidence."),
@@ -258,6 +259,10 @@ def evaluate(db,now):
         rule("settlement_bank_missing",bank_total==0 if bank_complete else None,p.get("amount") if bank_complete and not bank_total else None)
         rule("settlement_bank_mismatch",bool(bank_delta) if bank_complete and bank_total>0 else None,abs(bank_delta) if bank_complete and bank_total else None)
         rule("settlement_payout_failed",p["status"] in {"failed","cancelled"} if payout and p["status"] in {"paid","failed","cancelled"} else None)
+        # A newly fetched pending/in-transit snapshot after the provider deadline
+        # is positive evidence. An old snapshot aging on disk is not.
+        overdue=(payout["observed"]>=due and p["status"] in {"pending","in_transit"}) if payout else False
+        rule("settlement_payout_overdue",True if overdue else (False if payout and p["status"] in {"paid","failed","cancelled"} else None),p.get("amount") if overdue else None)
         verified=bool(payout_comparable and delta==0 and bank_complete and bank_delta==0)
         # A bank deposit may be verified as a cash observation even if the payout
         # ledger has discrepancies; cash reserve is shown only for reconciled batches.

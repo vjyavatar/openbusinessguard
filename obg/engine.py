@@ -6,11 +6,14 @@ from contextlib import closing
 from dataclasses import dataclass
 from . import settlement
 
-KINDS = {"payment.succeeded", "payment.refunded", "order.created", "order.fulfilled", "order.cancelled", "source.heartbeat", "source.coverage"}
+KINDS = {"payment.succeeded", "payment.refunded", "order.created", "order.payment_required", "order.fulfilled", "order.cancelled", "source.heartbeat", "source.coverage"}
 SOURCE_MARKERS = {"source.heartbeat", "source.coverage"}
 DISPOSITIONS = {"confirmed", "late_delivery", "benign", "incorrect_rule", "inconclusive"}
 ID = re.compile(r"^[A-Za-z0-9_.:-]{1,128}$")
 RULES = {
+    "missing_prepaid_payment": ("Required order payment not observed", "high", "Confirm the explicit prepayment requirement, payment source completeness and checkout status before contacting the customer."),
+    "refund_without_payment": ("Refund without original payment", "high", "Locate the original successful payment in the complete payment history; review the reference mapping and refund record."),
+    "refund_integrity": ("Refund amount or currency inconsistent", "high", "Compare the cumulative refund with the original captured payment. Investigate provider/source mapping; do not issue another refund."),
     "missing_order": ("Payment without observed order", "high", "Check the order system and payment reference. Restore the missing order only after checking for an existing order and obtaining approval."),
     "duplicate_payment": ("Possible duplicate payment", "high", "Check distinct payment references against the invoice and customer authorisation. Do not refund until reconciled and approved."),
     "amount_mismatch": ("Order and payment amount mismatch", "high", "Check tax, discounts, partial payments and currency. Reconcile the records before any correction."),
@@ -154,6 +157,25 @@ class Engine:
                 # A signed fulfilment or cancellation is also positive evidence the
                 # order exists, even when its creation delivery has not arrived.
                 observed_order=bool(orders or of("order.fulfilled") or of("order.cancelled"))
+                # Only an explicit trusted prepayment marker establishes a payment
+                # obligation. Ordinary created orders may be COD, invoice or free.
+                required=first_by_object(of("order.payment_required"))
+                if len(orders)==1 and orders[0]["object_id"] in required and orders[0]["amount"]>0 and not cancelled:
+                    order=orders[0]; requirement=required[order["object_id"]]
+                    if not any(r["amount"]>0 for r in payments.values()) and covered("payments",max(order["received"],requirement["received"])+self.config.missing_after):
+                        emit("missing_prepaid_payment",ref,[order,requirement],order["amount"],order["currency"])
+                # A cumulative refund may arrive before its original capture. A
+                # missing original is an absence claim, so require trusted coverage.
+                orphan=first_by_object([r for r in of("payment.refunded") if r["amount"]>0 and r["object_id"] not in payments])
+                overdue_orphans=[r for r in orphan.values() if covered("payments",r["received"]+self.config.missing_after)]
+                if overdue_orphans:
+                    emit("refund_without_payment",ref,overdue_orphans)
+                # Positive contradictions are actionable without absence evidence.
+                # Keep immutable contradictory evidence; no inferred correction.
+                bad_refunds=[r for r in of("payment.refunded") if r["object_id"] in payments and
+                             (r["currency"]!=payments[r["object_id"]]["currency"] or r["amount"]>payments[r["object_id"]]["amount"])]
+                if bad_refunds:
+                    emit("refund_integrity",ref,bad_refunds+[payments[r["object_id"]] for r in bad_refunds])
                 if not observed_order and active and covered("orders",min(r["received"] for r in active)+self.config.missing_after):
                     currs={r["currency"] for r in active}
                     emit("missing_order",ref,active+[refunds[r["object_id"]] for r in active if r["object_id"] in refunds],sum(outstanding(r) for r in active) if len(currs)==1 else None,next(iter(currs)) if len(currs)==1 else None)
@@ -204,7 +226,15 @@ class Engine:
                     p["kind"]=="payment.succeeded" and p["object_id"]==obj and (r["currency"]!=p["currency"] or r["amount"]>p["amount"]) for p in group) for r in group)}
                 pids={r["object_id"] for r in group if r["kind"]=="payment.succeeded"}
                 all_refunded=bool(pids) and pids <= refund_ids
+                # Check the exact required order; unrelated cancellations never clear it.
+                required_ids={r["object_id"] for r in group if r["kind"]=="order.payment_required"}
+                cancelled_ids={r["object_id"] for r in group if r["kind"]=="order.cancelled"}
+                positive_payment=any(r["kind"]=="payment.succeeded" and r["amount"]>0 for r in group)
+                orphan_ids={r["object_id"] for r in group if r["kind"]=="payment.refunded" and r["amount"]>0}
                 clear={
+                    "missing_prepaid_payment":len(order_ids)==1 and order_ids<=required_ids and (positive_payment or order_ids<=cancelled_ids),
+                    "refund_without_payment":bool(orphan_ids) and orphan_ids<=pids,
+                    "refund_integrity":False,
                     "missing_order":bool(kinds & {"order.created","order.fulfilled","order.cancelled"}) or all_refunded,
                     "duplicate_payment":bool(refund_ids) and len(pids-refund_ids)<=1,
                     "amount_mismatch":all_refunded,

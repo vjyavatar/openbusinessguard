@@ -61,3 +61,19 @@ Metrics are based on operator-confirmed alert episodes; false-alert fraction is 
 | Actual merchant Stripe API, Shopify report mapping, bank statement feeds, independent security and production-scale acceptance | Not verified |
 
 No live merchant, tax, fee or FX rate/accuracy claims. The Python 3.10/3.12/3.13 and Chromium CI, immutable GitHub preview release and verified PyPI/MCP Registry workflow remain mandatory.
+
+## v0.5.0 expanded scenario release candidate
+
+| Gate | Local result |
+|---|---|
+| Python 3.12 full suite | 122/122 passed (103 regression + 19 new tests) |
+| Isolated fault-injection checks | 10/10 passed |
+| Prepaid order explicit marker, coverage, grace, replay, cancellation and late-payment recovery | Passed |
+| Orphan refund eligibility, late original capture, excessive and wrong-currency refunds | Passed |
+| Overdue payout state, stale snapshot suppression, revised deadline and terminal status | Passed |
+| Rule catalog completeness, investigation coverage, repeatable isolated demo | Passed |
+| Dashboard JavaScript syntax and wheel build | Passed |
+| Rendered browser demo and mobile QA, Python 3.10/3.12/3.13 | Mandatory GitHub CI |
+| Live merchant, direct Shopify settlement connector, bank feed and production/security certification | Not verified |
+
+The 17 detection rules do not represent 17 live provider integrations. Refund contradictions remain reviewable and are not auto-cleared by lower cumulative refund snapshots. All findings continue to use human-approved, evidence-bound reconciliation requests.

@@ -15,6 +15,15 @@ def run():
         checks["stale_coverage_not_recovery"]=e.scan(110)["incidents"][0]["state"]=="open"
         e.ingest(dict(id="O",source="orders",kind="order.created",ref="R",object_id="O",amount=2499,currency="USD"),111)
         checks["corrective_event_resolves"]=e.scan(111)["incidents"][0]["state"]=="resolved"
+        # Exercise the same isolated fixture that users can load in the dashboard.
+        from .demo import seed_expanded
+        expanded=Engine(Path(d)/"expanded.sqlite3",Config(2,10,5))
+        expected={"missing_prepaid_payment","refund_without_payment","refund_integrity","settlement_payout_overdue"}
+        state=seed_expanded(expanded)
+        actual={i["rule"] for i in state["incidents"] if i["state"]=="open"}
+        for rule in sorted(expected):checks[rule+"_detected"]=rule in actual
+        again=seed_expanded(expanded)
+        checks["expanded_demo_no_duplicate_incidents"]=actual==expected and len(again["incidents"])==len(expected)
         return {"scope":"isolated_synthetic_faults","checks":checks,"passed":all(checks.values())}
 def main(argv=None):
     argparse.ArgumentParser(description="Run isolated fault-injection checks").parse_args(argv)

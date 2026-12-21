@@ -45,3 +45,34 @@ def seed_settlement(engine):
         if db.execute("SELECT 1 FROM settlement_snapshots WHERE scope='stripe:demo:PO-DEMO-1'").fetchone():return engine.scan()
     for record in (payout,ledger,bank):settlement.ingest(engine,record,now)
     return engine.scan(now)
+
+
+def seed_expanded(engine):
+    """Opt-in synthetic examples for the four additional detection rules."""
+    from . import settlement
+    now=int(time.time())
+    ago=max(engine.config.missing_after,1)+1
+    t=now-ago
+    def e(id,kind,ref,obj,amount=None):
+        d=dict(id="demo-expanded-"+id,kind=kind,source="payments" if kind.startswith("payment.") else "orders",
+               ref=ref,object_id=obj,occurred=t)
+        if amount is not None:d.update(amount=amount,currency="USD")
+        with closing(engine.db()) as db:
+            if db.execute("SELECT 1 FROM events WHERE id=?",(d["id"],)).fetchone():return
+        engine.ingest(d,t)
+    e("order","order.created","ORD-PREPAID","ORDER-PREPAID",15900)
+    e("required","order.payment_required","ORD-PREPAID","ORDER-PREPAID")
+    e("orphan","payment.refunded","ORD-REFUND-UNKNOWN","PAY-UNKNOWN",2000)
+    e("capture","payment.succeeded","ORD-REFUND-EXCESS","PAY-EXCESS",5000)
+    e("order-excess","order.created","ORD-REFUND-EXCESS","ORDER-EXCESS",5000)
+    e("refund-excess","payment.refunded","ORD-REFUND-EXCESS","PAY-EXCESS",5500)
+    e("fulfil-excess","order.fulfilled","ORD-REFUND-EXCESS","ORDER-EXCESS")
+    engine.ingest(dict(id=f"demo-expanded-coverage-{now}",source="payments",kind="source.coverage",ref="payments",object_id="payments",occurred=now),now)
+    # Repeated clicks never generate extra payouts or overwrite synthetic evidence.
+    with closing(engine.db()) as db:
+        exists=db.execute("SELECT 1 FROM settlement_snapshots WHERE scope='stripe:demo:PO-OVERDUE'").fetchone()
+    if not exists:
+        settlement.ingest(engine,dict(id="demo-expanded-payout",provider="stripe",account="demo",payout="PO-OVERDUE",
+           stream="payout",observed=now,currency="USD",data=dict(status="in_transit",amount=150000,
+           created=now-86400,arrival=now-3600,grace_seconds=60)),now)
+    return engine.scan(now)

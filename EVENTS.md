@@ -19,6 +19,7 @@ Kinds:
 - payment.succeeded: payments, original payment reference
 - payment.refunded: payments, original payment reference, cumulative refunded amount snapshot (full or partial), not an increment; distinct delivery IDs may report increasing amounts
 - order.created: orders, original order reference, amount and currency
+- order.payment_required: orders, same ref and original order object_id as order.created, omit amount/currency; explicit trusted assertion that this positive-value order requires immediate prepayment and is not COD/invoice or split-payment. This is optional and not inferred from Shopify create webhooks. Supply only for immutable prepayment obligations. Cancellation of that exact order or observed positive payment resolves absence (amount/currency mismatch remains separately checked). Receipt-time grace starts when both marker and order are received.
 - order.fulfilled: orders, original order object_id
 - order.cancelled: orders, original order object_id
 - source.heartbeat: either source; use source as ref/object_id, unique id each heartbeat, omit amount and currency. Liveness only, never absence coverage.
@@ -67,3 +68,5 @@ Only authentic observed provider or business events belong here. Do not store sy
 The dedicated gateway verifies the provider signature over original request bytes, checks the configured source and maps allowed snapshot fields to the above normalized event schema. See DEPLOYMENT.md. It rejects unmapped or invalid payloads and deduplicates stable events. It does not automatically declare source coverage.
 
 Settlement observations use a separate schema and endpoint; see SETTLEMENT.md.
+
+The refund-without-original-payment rule requires a positive cumulative refund and complete authoritative payment coverage beyond its receipt grace. Coverage must include original capture history, not just recent transactions. Amount/currency contradictions are positive evidence and remain open for review because the immutable cumulative refund contract does not support correction/reversal events. No automatic refunds are issued.

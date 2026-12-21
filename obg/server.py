@@ -10,7 +10,7 @@ from pathlib import Path
 from urllib.parse import urlparse, parse_qs
 from .engine import Engine, Config
 from . import settlement
-from .demo import seed, seed_settlement
+from .demo import seed, seed_settlement, seed_expanded
 from .agent import investigate
 from .recovery import Recovery
 from .alerts import Alerts
@@ -118,6 +118,8 @@ def make_server(engine,port=8787,demo=False,key=None,model=None,recovery_key=Non
                 if u.path=="/api/recovery/cancel":
                     recovery.cancel(d.get("id",""),d.get("digest",""))
                     return self.send(200,{"cancelled":True})
+                if u.path=="/api/demo/expanded" and demo:
+                    return self.send(200,seed_expanded(engine))
                 if u.path=="/api/demo/settlement" and demo:
                     return self.send(200,seed_settlement(engine))
                 if u.path=="/api/demo" and demo:

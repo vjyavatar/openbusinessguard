@@ -76,3 +76,16 @@ def seed_expanded(engine):
            stream="payout",observed=now,currency="USD",data=dict(status="in_transit",amount=150000,
            created=now-86400,arrival=now-3600,grace_seconds=60)),now)
     return engine.scan(now)
+
+
+def seed_operations(engine):
+    """Opt-in 33 additional, isolated, normalized operational scenarios."""
+    from . import operations
+    from .ops_examples import cases,observation
+    now=int(time.time())
+    with closing(engine.db()) as db:
+        existing={r["delivery_id"] for r in db.execute("SELECT delivery_id FROM ops_snapshots")}
+    records=[observation(rule,kind,bad,now,"demo-"+rule) for rule,kind,bad,good in cases(now)
+             if "demo-"+rule not in existing]
+    if records:operations.ingest_many(engine,records,now)
+    return engine.scan(now)

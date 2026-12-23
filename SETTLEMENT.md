@@ -93,3 +93,34 @@ Known boundaries: separate trusted source authentication/merchant mapping, multi
 ### Overdue processor payouts (v0.5.0)
 
 A pending/in_transit payout creates an overdue finding only if the latest observed provider snapshot was taken at or after its reported arrival plus configured grace. An old snapshot does not turn into an alert simply as time passes. Refresh the read-only payout observation from the provider. A revised deadline while pending does not clear a previously detected incident; a paid, failed or cancelled status closes this specific overdue condition, with failed/cancelled payouts independently flagged. No bank deposit is implied by paid status.
+
+## v0.6.0 Shopify Payments and reviewed bank CSV
+
+The earlier v0.4.0 scope above describes normalized imports; v0.6.0 adds a limited direct Shopify Payments reader. It uses only two fixed **read-only GraphQL queries** (HTTP POST transport, never mutations) to the configured exact myshopify.com store and pinned API version (default 2026-10). Configure an authorized merchant admin token with minimum payout-read access, payouts permission and allowed Shopify Payments API access; never paste into public text or source. Set OBG_SHOPIFY_SHOP to the exact shop hostname, OBG_SHOPIFY_READ_TOKEN locally through your secret manager and optionally OBG_SHOPIFY_API_VERSION after checking the schema. Standard provider access approval is still required. The connector uses independently supplied expected arrival policy (Shopify issue time is not the bank arrival deadline), currency exponent and merchant grace.
+
+Example command placeholders (replace with validated real values):
+```sh
+openbusinessguard settlement-sync --shopify-payout NUMERIC_ID --currency USD --minor-unit-exponent 2 --arrival UNIX_SECONDS --grace-seconds 172800
+```
+
+Only positive deposit payouts are supported. Status-only import is the default. For a **paid** deposit whose finalized membership has been independently confirmed from the merchant's payout report, also pass `--confirm-finalized --shopify-fee-sign deduct` (if fees are positive deductions), or `--shopify-fee-sign signed_balance` (if provider fee amounts are signed balance adjustments). Verify the convention against the source report; no sign is inferred from net to hide arithmetic discrepancies. The connector reads all pages twice with the exact payout filter, checks every associated payout ID, rejects duplicates, unknown transaction types, test entries, currency mismatch, bad pagination, API errors, unstable observations and unsupported withdrawal/transfer types. Only supported charge/refund/adjustment/dispute-withdrawal/reversal types are mapped; other types require the reviewed normalized JSON contract. Use the normalized IDs `shopify-<numeric account id>`, `shopify-<numeric payout id>`, and `shopify-<numeric balance transaction id>`. Optional independent policy file is keyed by normalized transaction ID; fields as in the Stripe expectation policy plus an explicitly verified `payment_ref` original capture mapping. Never infer an original capture from a refund's own order transaction ID. Unmapped retained fees and FX checks stay unknown. Actual bank credits still come from an independent bank source. Merchant must validate exact query/version, returned GIDs, fee signs, payout membership and currency exponents; fixture QA is not live API certification.
+
+Official references: https://shopify.dev/docs/api/admin-graphql/2026-10/objects/ShopifyPaymentsAccount and https://shopify.dev/docs/api/admin-graphql/2026-10/objects/ShopifyPaymentsPayout and https://shopify.dev/docs/api/admin-graphql/2026-10/objects/ShopifyPaymentsBalanceTransaction.
+
+### Independent bank CSV
+
+Map an authentic, reviewed posted bank statement into a **single payout scope** with this exact header:
+```csv
+id,currency,amount_minor,posted,payout_trace
+credit1,USD,7500,1700095000,trace1
+```
+
+Manifest JSON example (synthetic):
+```json
+{"id":"statement-snapshot-1","provider":"shopify_payments","account":"shopify-22","payout":"shopify-11","currency":"USD","observed":1700100000,"bank_alias":"bank-demo","covered_from":1699990000,"covered_through":1700100000,"complete":true}
+```
+```sh
+openbusinessguard bank-sync --csv mapped-posted-credits.csv --manifest independent-coverage.json
+```
+
+Stable posted credit IDs, currency and trace mapping are required. Use only a complete independent statement window and set complete true only if the full scope and mapping are verified. Empty mapped credits do not automatically assert a missing payout; the independently reviewed coverage manifest must establish completeness. This adapter is a standardized CSV importer, not a direct bank/Open Banking feed or arbitrary proprietary statement parser. The reader never needs bank credentials, never copies expected amounts into posted credits and never initiates transfers. Reversals/negative bank debits and currency conversion are not automatically mapped.

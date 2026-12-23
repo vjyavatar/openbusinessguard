@@ -48,6 +48,13 @@ with tempfile.TemporaryDirectory() as tmp:
             page.get_by_role("button",name="Load additional scenarios").click()
             for title in ("Required order payment not observed","Refund without original payment","Refund amount or currency inconsistent","Processor payout overdue"):
                 expect(page.locator("#rows")).to_contain_text(title)
+            page.get_by_role("button",name="Load operations demo").click()
+            for title in ("Paid subscription has no required service access","Physical count differs from book inventory","Vendor bill unit price differs from approved purchase order","Operation executed without prior required approval"):
+                expect(page.locator("#rows")).to_contain_text(title)
+            page.locator("#incident-search").fill("physical count")
+            expect(page.locator("#rows tr")).to_have_count(1)
+            page.locator("#rows tr").filter(has_text="Physical count differs from book inventory").click()
+            expect(page.locator("#detail")).to_contain_text("physical_qty")
             page.set_viewport_size({"width":390,"height":844})
             assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth"),"Horizontal overflow"
             assert not errors,errors

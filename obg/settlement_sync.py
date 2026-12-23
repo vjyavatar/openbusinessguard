@@ -126,7 +126,13 @@ def main(argv=None):
     mode=p.add_mutually_exclusive_group(required=True)
     mode.add_argument("--file",help="Normalized JSON observation or array")
     mode.add_argument("--stripe-payout",help="Automatic Stripe payout ID")
-    p.add_argument("--policy",help="Optional approved fee/FX expectation JSON for Stripe")
+    mode.add_argument("--shopify-payout",help="Numeric Shopify Payments deposit payout ID")
+    p.add_argument("--policy",help="Optional approved fee/FX expectation JSON")
+    p.add_argument("--currency",help="Shopify payout settlement currency")
+    p.add_argument("--minor-unit-exponent",type=int,help="Explicit Shopify settlement currency decimal precision")
+    p.add_argument("--arrival",type=int,help="Shopify expected bank arrival, Unix seconds from merchant policy")
+    p.add_argument("--shopify-fee-sign",choices=["deduct","signed_balance"],help="Verified merchant fee sign convention")
+    p.add_argument("--confirm-finalized",action="store_true",help="Shopify paid payout membership independently confirmed finalized")
     p.add_argument("--grace-seconds",type=int,default=172800)
     p.add_argument("--allow-test",action="store_true",help="Use only an isolated test database")
     args=p.parse_args(argv)
@@ -136,6 +142,13 @@ def main(argv=None):
             file=Path(args.file)
             if file.stat().st_size>16*1024*1024:raise ValueError("Import file too large")
             records=json.loads(file.read_text());records=records if isinstance(records,list) else [records]
+        elif args.shopify_payout:
+            from .shopify_settlement import ShopifyReader,shopify_snapshots
+            policy=json.loads(Path(args.policy).read_text()) if args.policy else None
+            if args.allow_test:raise ValueError("Shopify connector does not accept test rows")
+            if args.arrival is None:raise ValueError("Independent expected arrival required")
+            reader=ShopifyReader(os.environ.get("OBG_SHOPIFY_SHOP"),os.environ.get("OBG_SHOPIFY_READ_TOKEN"),os.environ.get("OBG_SHOPIFY_API_VERSION","2026-10"))
+            records=shopify_snapshots(reader,args.shopify_payout,args.currency,args.minor_unit_exponent,args.arrival,args.grace_seconds,args.confirm_finalized,policy,fee_sign=args.shopify_fee_sign)
         else:
             policy=json.loads(Path(args.policy).read_text()) if args.policy else None
             records=stripe_snapshots(StripeReader(os.environ.get("OBG_STRIPE_READ_KEY"),os.environ.get("OBG_STRIPE_API_VERSION")),args.stripe_payout,policy,args.grace_seconds,allow_test=args.allow_test)

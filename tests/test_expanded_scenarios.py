@@ -39,7 +39,7 @@ class ExpandedScenarios(unittest.TestCase):
             self.assertEqual({i["rule"] for i in result["incidents"]},expected)
             self.assertEqual(len(result["incidents"]),4)
     def test_catalog_and_investigation_coverage(self):
-        self.assertEqual(len(catalog()),17)
+        self.assertEqual(len(catalog()),50)
         self.assertCountEqual([r["rule"] for r in catalog()],RULES)
         self.assertEqual(set(HYPOTHESES),set(RULES))
         self.assertIn("refund_integrity",{r["rule"] for r in catalog("refund")})

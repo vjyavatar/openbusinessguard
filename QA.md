@@ -77,3 +77,21 @@ No live merchant, tax, fee or FX rate/accuracy claims. The Python 3.10/3.12/3.13
 | Live merchant, direct Shopify settlement connector, bank feed and production/security certification | Not verified |
 
 The 17 detection rules do not represent 17 live provider integrations. Refund contradictions remain reviewable and are not auto-cleared by lower cumulative refund snapshots. All findings continue to use human-approved, evidence-bound reconciliation requests.
+
+## v0.6.0 expanded operations release candidate
+
+| Gate | Local result |
+|---|---|
+| Python 3.12 full suite | 175/175 passed (122 regression + 45 operations + 8 connector tests) |
+| Isolated resilience checks | 44/44 passed |
+| All 33 new named rules | Positive detection, healthy scope suppression, authentic corrected snapshot resolution |
+| Incomplete, contradictory, duplicate and reordered evidence | Unknown is not recovery; stale deadline snapshots, actual progress, clock regression, conflicting atomic batches, scope isolation tested |
+| Live-ingestion authorization, demo isolation, evidence-linked approvals, investigator integration | Passed |
+| Shopify GraphQL read-only adapter | Fixture-tested filtered pagination, exact membership, stable repeated reads, fee signs, versioned hostname/query restrictions, fail-closed unsupported/test/mixed evidence |
+| Independent reviewed bank CSV | Fixture-tested schema, coverage manifest, trace mapping, exact bank matching and invalid rows |
+| Direct synthetic engine load | 1,000 healthy stock scopes, 0 incidents, local ingestion 0.026s, scan 0.015s (not HTTP/production benchmark) |
+| Dashboard JS syntax and wheel build | Passed |
+| Rendered browser, mobile & Python 3.10/3.12/3.13 | Mandatory repository CI |
+| Real live merchant and bank data, native vendor integrations for operational profiles, independent security/scale review | Pending |
+
+No automated business mutations. No measured real-world accuracy, revenue recovery or provider certification. All 50 rule titles are registered in catalog, incident workflow and alert review.

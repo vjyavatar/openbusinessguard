@@ -24,6 +24,12 @@ def run():
         for rule in sorted(expected):checks[rule+"_detected"]=rule in actual
         again=seed_expanded(expanded)
         checks["expanded_demo_no_duplicate_incidents"]=actual==expected and len(again["incidents"])==len(expected)
+        from .demo import seed_operations
+        from .ops_rules import RULES as OP_RULES
+        ops=Engine(Path(d)/"operations.sqlite3")
+        r=seed_operations(ops);actual={i["rule"] for i in r["incidents"]}
+        for rule in sorted(OP_RULES):checks[rule+"_detected"]=rule in actual
+        checks["operations_demo_no_duplicate_incidents"]=actual==set(OP_RULES) and len(seed_operations(ops)["incidents"])==len(OP_RULES)
         return {"scope":"isolated_synthetic_faults","checks":checks,"passed":all(checks.values())}
 def main(argv=None):
     argparse.ArgumentParser(description="Run isolated fault-injection checks").parse_args(argv)

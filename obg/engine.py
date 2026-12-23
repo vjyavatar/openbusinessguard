@@ -4,7 +4,7 @@ import sqlite3
 import time
 from contextlib import closing
 from dataclasses import dataclass
-from . import settlement
+from . import settlement, operations
 
 KINDS = {"payment.succeeded", "payment.refunded", "order.created", "order.payment_required", "order.fulfilled", "order.cancelled", "source.heartbeat", "source.coverage"}
 SOURCE_MARKERS = {"source.heartbeat", "source.coverage"}
@@ -21,6 +21,7 @@ RULES = {
     "cancelled_paid": ("Cancelled order with unrefunded payment", "high", "Review the cancellation and refund policy; confirm the payment status before approving a refund."),
 }
 RULES.update(settlement.SETTLEMENT_RULES)
+RULES.update(operations.OPERATIONS_RULES)
 @dataclass(frozen=True)
 class Config:
     missing_after: int = 120
@@ -53,6 +54,7 @@ class Engine:
                 updated INTEGER NOT NULL);
             """)
             settlement.prepare_schema(db)
+            operations.prepare_schema(db)
     def db(self):
         db = sqlite3.connect(self.path, timeout=10)
         db.row_factory = sqlite3.Row
@@ -190,6 +192,8 @@ class Engine:
                 if cancelled and active:
                     emit("cancelled_paid",ref,cancelled+active)
             settlements,verdicts=settlement.evaluate(db,now)
+            operational,ops_verdicts=operations.evaluate(db,now)
+            verdicts.update(ops_verdicts)
             for (rule,scope),(matched,ids,amount,currency) in verdicts.items():
                 if matched:found[f"{rule}:{scope}"]=(rule,scope,sorted(ids),amount,currency)
             existing={r["id"]:r for r in db.execute("SELECT * FROM incidents")}
@@ -209,6 +213,19 @@ class Engine:
             # Clear only with positive, rule-specific evidence; stale/missing data never clears a case.
             for key, old in existing.items():
                 if key in found or old["state"]=="resolved":
+                    continue
+                if old["rule"] in operations.OPERATIONS_RULES:
+                    verdict=ops_verdicts.get((old["rule"],old["ref"]))
+                    if verdict and verdict[0] is False:
+                        db.execute("UPDATE incidents SET state='resolved',evidence=?,updated=? WHERE id=?",(json.dumps(verdict[1]),now,key))
+                        self.audit(db,key,"resolved",now,"Authoritative scoped corrective snapshot; no external mutation")
+                    elif verdict and verdict[0] is None:
+                        # Later incomplete/unknown evidence cannot resolve an
+                        # incident or preserve an obsolete approval digest.
+                        ids=sorted(set(json.loads(old["evidence"]))|set(verdict[1]))
+                        if ids!=sorted(json.loads(old["evidence"])):
+                            db.execute("UPDATE incidents SET evidence=?,updated=? WHERE id=?",(json.dumps(ids),now,key))
+                            self.audit(db,key,"evidence_updated",now,"New observation inconclusive; previous finding retained")
                     continue
                 if old["rule"] in settlement.SETTLEMENT_RULES:
                     verdict=verdicts.get((old["rule"],old["ref"]))
@@ -244,7 +261,7 @@ class Engine:
                 if clear:
                     db.execute("UPDATE incidents SET state='resolved',updated=? WHERE id=?",(now,key))
                     self.audit(db,key,"resolved",now,"Observed corrective business event; no provider mutation performed")
-            result={"settlements":settlements,"sources":sources,"alert_quality":self._quality(db),"events":len(rows),"incidents":[dict(r) for r in db.execute("SELECT * FROM incidents ORDER BY CASE state WHEN 'open' THEN 0 WHEN 'reviewed' THEN 1 ELSE 2 END, updated DESC,id")]}
+            result={"settlements":settlements,"operations":operational,"sources":sources,"alert_quality":self._quality(db),"events":len(rows),"incidents":[dict(r) for r in db.execute("SELECT * FROM incidents ORDER BY CASE state WHEN 'open' THEN 0 WHEN 'reviewed' THEN 1 ELSE 2 END, updated DESC,id")]}
             for r in result["incidents"]:
                 r["evidence"]=json.loads(r["evidence"])
             return result
@@ -352,4 +369,5 @@ class Engine:
             r=db.execute("SELECT ref,rule FROM incidents WHERE id=?",(key,)).fetchone()
             if not r: return []
             if r["rule"] in settlement.SETTLEMENT_RULES:return settlement.evidence(db,r["ref"])
+            if r["rule"] in operations.OPERATIONS_RULES:return operations.evidence(db,r["ref"])
             return [dict(e) for e in db.execute("SELECT * FROM events WHERE ref=? ORDER BY occurred,id",(r["ref"],))]

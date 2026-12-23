@@ -23,6 +23,9 @@ HYPOTHESES={
     "settlement_bank_missing":["Banking delay","Missing statement or trace mapping","Payout delivery problem"],
     "settlement_payout_failed":["Processor payout failed or cancelled","Bank destination or funding issue"],
 }
+from .ops_rules import RULES as OP_RULES
+for rule in OP_RULES.values():
+    HYPOTHESES[rule.key]=["Observed business invariant may be breached","Source scope, mapping, cutoff or business policy may differ"]
 class Investigator:
     def __init__(self,engine,model=None,model_call=model_investigate):
         self.e=engine;self.model=model;self.model_call=model_call

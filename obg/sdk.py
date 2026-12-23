@@ -16,6 +16,11 @@ class Client:
     def settlement_batch(self, records):
         """Atomically submit a collection of normalized settlement snapshots."""
         return self._post("/api/settlement",records)
+    def operations(self, record):
+        """Submit an authoritative normalized operational snapshot."""
+        return self._post("/api/operations",record)
+    def operations_batch(self, records):
+        return self._post("/api/operations",records)
     def _post(self,path,event):
         req=urllib.request.Request(self.base+path,data=json.dumps(event).encode(),
              headers={"Content-Type":"application/json","X-API-Key":self.key})

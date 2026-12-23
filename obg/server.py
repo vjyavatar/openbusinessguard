@@ -9,8 +9,8 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import urlparse, parse_qs
 from .engine import Engine, Config
-from . import settlement
-from .demo import seed, seed_settlement, seed_expanded
+from . import settlement, operations
+from .demo import seed, seed_settlement, seed_expanded, seed_operations
 from .agent import investigate
 from .recovery import Recovery
 from .alerts import Alerts
@@ -60,6 +60,8 @@ def make_server(engine,port=8787,demo=False,key=None,model=None,recovery_key=Non
             if not self.auth(token,"X-UI-Token"): return self.send(401,{"error":"Unauthorized"})
             if u.path=="/api/status":
                 return self.send(200,{**engine.scan(),"demo":demo,"ai_configured":bool(model)})
+            if u.path=="/api/operations":
+                return self.send(200,{"operations":engine.scan()["operations"]})
             if u.path=="/api/settlements":
                 return self.send(200,{"settlements":engine.scan()["settlements"]})
             if u.path=="/api/alert-quality":
@@ -74,7 +76,7 @@ def make_server(engine,port=8787,demo=False,key=None,model=None,recovery_key=Non
         def do_POST(self):
             if not self.valid_host(): return self.send(403,{"error":"Invalid host"})
             u=urlparse(self.path)
-            if u.path in {"/api/events","/api/settlement"}:
+            if u.path in {"/api/events","/api/settlement","/api/operations"}:
                 if demo or not self.auth(key,"X-API-Key"): return self.send(401,{"error":"Event ingestion not authorized"})
             elif u.path=="/api/alerts/ack":
                 if demo or not self.auth(recovery_key,"X-Recovery-Key"):return self.send(401,{"error":"Unauthorized"})
@@ -84,9 +86,14 @@ def make_server(engine,port=8787,demo=False,key=None,model=None,recovery_key=Non
                 return self.send(403,{"error":"Invalid origin"})
             try:
                 length=int(self.headers.get("Content-Length","0"))
-                if length<0 or length>(4*1024*1024 if u.path=="/api/settlement" else 65536): return self.send(413,{"error":"Payload too large"})
+                if length<0 or length>(4*1024*1024 if u.path in {"/api/settlement","/api/operations"} else 65536): return self.send(413,{"error":"Payload too large"})
                 if self.headers.get("Content-Type","").split(";")[0]!="application/json": return self.send(415,{"error":"JSON required"})
                 d=json.loads(self.rfile.read(length))
+                if u.path=="/api/operations":
+                    batch=isinstance(d,list)
+                    accepted=operations.ingest_many(engine,d if batch else [d])
+                    engine.scan()
+                    return self.send(201 if any(accepted) else 200,{"accepted_count":sum(accepted),"observations":len(accepted)} if batch else {"accepted":accepted[0]})
                 if u.path=="/api/settlement":
                     if isinstance(d,list):
                         accepted=settlement.ingest_many(engine,d)
@@ -118,6 +125,8 @@ def make_server(engine,port=8787,demo=False,key=None,model=None,recovery_key=Non
                 if u.path=="/api/recovery/cancel":
                     recovery.cancel(d.get("id",""),d.get("digest",""))
                     return self.send(200,{"cancelled":True})
+                if u.path=="/api/demo/operations" and demo:
+                    return self.send(200,seed_operations(engine))
                 if u.path=="/api/demo/expanded" and demo:
                     return self.send(200,seed_expanded(engine))
                 if u.path=="/api/demo/settlement" and demo:

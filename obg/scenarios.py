@@ -2,6 +2,7 @@
 import argparse
 import json
 from .engine import RULES
+from .ops_rules import RULES as OP_RULES
 
 # Groups describe input evidence, not claims of integration certification.
 GROUPS={
@@ -9,6 +10,9 @@ GROUPS={
     "refunds": ("refund_without_payment","refund_integrity"),
     "settlement": tuple(k for k in RULES if k.startswith("settlement_")),
 }
+
+for rule in OP_RULES.values():
+    GROUPS.setdefault(rule.domain,[]).append(rule.key)
 
 def catalog(query=""):
     rows=[{"rule":key,"category":category,"title":RULES[key][0],"severity":RULES[key][1],"next_check":RULES[key][2]}

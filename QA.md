@@ -95,3 +95,9 @@ The 17 detection rules do not represent 17 live provider integrations. Refund co
 | Real live merchant and bank data, native vendor integrations for operational profiles, independent security/scale review | Pending |
 
 No automated business mutations. No measured real-world accuracy, revenue recovery or provider certification. All 50 rule titles are registered in catalog, incident workflow and alert review.
+
+## v0.7.0 pilot and notification release gate
+
+Local unit/integration suite includes the v0.6.0 175 tests plus 18 pilot tests (193 total). New checks cover private configuration and non-overwrite, POSIX permissions, mode isolation, no secrets in readiness, non-additive per-currency impact, heartbeat vs authoritative coverage, default no historical notification replay, per-destination independent delivery, persisted 429 retry, legacy ACK independence, permanent/exhausted dead letters, lease reclaim and fencing, route change, invalid endpoints and email inputs, mocked Slack HTTP payload/status/redirect and SMTP STARTTLS/implicit TLS ordering. Existing 44 isolated resilience checks remain enabled. Rendered browser smoke exercises new dashboard sections and previous workflow on desktop/mobile. CI publishes only after all matrix and browser gates pass.
+
+No real Slack, Teams, SMTP, Stripe, Shopify, bank, or merchant credentials were used in this local regression suite. Remote service delivery and live merchant acceptance are separate pilot gates. Docker runtime, production load, access control, backup/restore and independent security review remain open.

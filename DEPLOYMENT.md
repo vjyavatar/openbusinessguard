@@ -49,7 +49,7 @@ Loopback only; UI uses a session token. The event API requires OBG_API_KEY; reco
 
 ## Docker
 
-Build with `docker build -t openbusinessguard:0.4.0 .`. On Linux a protected local volume and host networking preserve loopback-only binding. Supply secrets via your controlled configuration; do not put keys on command lines or in image layers. The Dockerfile is supplied but image build/runtime verification was not possible here. For other operating systems, a wheel/native Python service is recommended.
+Build with `docker build -t openbusinessguard:0.7.0 .`. On Linux a protected local volume and host networking preserve loopback-only binding. Supply secrets via your controlled configuration; do not put keys on command lines or in image layers. The Dockerfile is supplied but image build/runtime verification was not possible here. For other operating systems, a wheel/native Python service is recommended.
 
 ## Production acceptance still required
 
@@ -62,3 +62,7 @@ The local authenticated UI can classify the current incident episode through `PO
 ### Settlement integration
 
 See SETTLEMENT.md. Configure a restricted GET-only Stripe API key for the optional automatic-payout connector. Independent bank exports and Shopify Payments payout reports must be normalized and explicitly mapped. Never use payment webhook presence as evidence of bank deposit receipt. No external money movement or tax advice is implemented.
+
+## Local pilot and opt-in notifications (v0.7.0)
+
+See [PILOT.md](PILOT.md). Use distinct marked demo and live databases, explicit environment-provided outbound destinations, and supervised notification worker. No outbound notifications occur by default.

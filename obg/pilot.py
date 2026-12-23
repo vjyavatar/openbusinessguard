@@ -38,6 +38,8 @@ def readiness(engine,env=None):
     except ValueError:notify=[];notify_valid=False
     return {"local_db":"ready","data_events":view["events"],"stripe_signing_config_present":bool(env.get("OBG_STRIPE_WEBHOOK_SECRET")),
             "shopify_signing_config_present":bool(env.get("OBG_SHOPIFY_WEBHOOK_SECRET") and env.get("OBG_SHOPIFY_SHOP")),
+            "woo_read_config_present":all(bool(env.get(k)) for k in ("OBG_WOO_ORIGIN","OBG_WOO_READ_KEY","OBG_WOO_READ_SECRET")),
+            "xero_read_config_present":all(bool(env.get(k)) for k in ("OBG_XERO_TENANT_ID","OBG_XERO_READ_TOKEN")),
             "trusted_coverage_current":{k:v["coverage_fresh"] for k,v in sources.items()},
             "notification_configuration_valid":notify_valid,"notification_routes_configured":notify,
             "notification_delivery":health(engine),"live_provider_certified":False}

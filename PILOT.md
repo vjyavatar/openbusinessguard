@@ -1,6 +1,6 @@
 # OpenBusinessGuard local pilot (v0.7.0)
 
-This is a **single-business, local-first developer preview**, not a hosted SaaS, a certified payment service, or a substitute for a merchant's existing reconciliation controls. Detection remains deterministic (50 rules); AI may only assist an investigation. No charge, refund, automated order creation, or provider mutation is implemented.
+This is a **single-business, local-first developer preview**, not a hosted SaaS, a certified payment service, or a substitute for a merchant's existing reconciliation controls. Detection remains deterministic (100 rules); AI may only assist an investigation. No charge, refund, automated order creation, or provider mutation is implemented.
 
 ## Start in minutes
 
@@ -84,3 +84,7 @@ No provider response bodies, webhook URL, SMTP credentials, destination email ad
 - [ ] Never let a local synthetic success substitute for live acceptance.
 
 No pilot partners, live credential verification, funds or external messaging are claimed by this release.
+
+### v0.8 native source polling
+
+See [INTEGRATIONS.md](INTEGRATIONS.md) for WooCommerce and Xero read-only single-record polling. The pilot and doctor readiness flags report credential presence only, never live-provider certification. Run native-sync in a separate process with the pilot ingestion key from the protected configuration provided through your secret manager. Watch command exit codes and per-scope freshness; no full provider account scan is configured automatically.

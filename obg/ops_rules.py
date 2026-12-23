@@ -184,6 +184,9 @@ add("ops_workflow_stalled","workflow","workflow_run","Running business workflow 
     lambda f,t:(f["run_status"]=="running" and t>=f["last_progress"]+f["max_idle_seconds"]) if f["max_idle_seconds"]>0 else None,
     severity="medium")
 
+from .ops_expanded import register
+register(add,B,N,S,T,C,D,enum,delayed)
+
 # Single schema per domain record. Inconsistent declarations fail at startup.
 SCHEMAS={}
 for rule in RULES.values():

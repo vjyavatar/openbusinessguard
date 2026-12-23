@@ -54,7 +54,7 @@ with tempfile.TemporaryDirectory() as tmp:
             for title in ("Required order payment not observed","Refund without original payment","Refund amount or currency inconsistent","Processor payout overdue"):
                 expect(page.locator("#rows")).to_contain_text(title)
             page.get_by_role("button",name="Load operations demo").click()
-            for title in ("Paid subscription has no required service access","Physical count differs from book inventory","Vendor bill unit price differs from approved purchase order","Operation executed without prior required approval"):
+            for title in ("Paid subscription has no required service access","Physical count differs from book inventory","Vendor bill unit price differs from approved purchase order","Operation executed without prior required approval","Order total disagrees with recorded components","Approved vendor bill balance overdue","Changed supplier bank details used without required verification"):
                 expect(page.locator("#rows")).to_contain_text(title)
             page.locator("#incident-search").fill("physical count")
             expect(page.locator("#rows tr")).to_have_count(1)

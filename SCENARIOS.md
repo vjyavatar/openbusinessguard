@@ -1,6 +1,6 @@
-# OpenBusinessGuard scenario catalog (v0.6.0)
+# OpenBusinessGuard scenario catalog (v0.8.0)
 
-50 executable deterministic rules, all feeding the incident queue, evidence investigation, alert disposition and human-approved reconciliation request. Counts distinguish rules from tests and supporting features. All examples below are illustrative, not real merchant results.
+100 executable deterministic rules, all feeding the incident queue, evidence investigation, alert disposition and human-approved reconciliation request. Counts distinguish rules from tests and supporting features. All examples below are illustrative, not real merchant results.
 
 | Rule | Example | Evidence boundary |
 |---|---|---|
@@ -28,7 +28,7 @@ Run `openbusinessguard scenarios --json` or use `--search refund` to filter the 
 
 Prioritize live merchant validation, bank-specific statement normalization and automated bank feeds, stable source connectors for the normalized operations profiles, full chargeback-to-ledger lifecycle and reversal reconciliation, provider-specific partial/split fulfilment, and multi-merchant access isolation. Ordinary orders do not imply prepayment. Missing coverage must block absence findings. No multi-tenant, legal/accounting or live accuracy claims.
 
-## 33 additional operational rules
+## Original 33 operational rules (v0.6)
 
 Each requires a typed profile and authoritative complete source snapshot; see [OPERATIONS.md](OPERATIONS.md).
 
@@ -67,3 +67,79 @@ Each requires a typed profile and authoritative complete source snapshot; see [O
 | workflow | `ops_workflow_sla` | Business workflow exceeds required completion SLA |
 | workflow | `ops_workflow_failed` | Business workflow reports failure |
 | workflow | `ops_workflow_stalled` | Running business workflow has no recent progress |
+
+## 50 new operational rules (v0.8)
+
+All use explicit, typed, scoped observations with provenance. These are detection and escalation rules, not checkout automation, enforcement or a claim that 100 native connectors exist. See [INTEGRATIONS.md](INTEGRATIONS.md) and [OPERATIONS.md](OPERATIONS.md).
+
+| Domain | Rule | Business problem |
+|---|---|---|
+| commerce | `ops_checkout_quote_mismatch` | Accepted quote differs from captured checkout total |
+| commerce | `ops_order_total_arithmetic` | Order total disagrees with recorded components |
+| commerce | `ops_sale_below_price_floor` | Committed unit price below approved floor |
+| commerce | `ops_discount_exceeds_authority` | Granted discount exceeds approved limit |
+| commerce | `ops_coupon_redemption_excess` | Coupon redemptions exceed permitted uses |
+| commerce | `ops_order_quantity_mismatch` | Accepted and committed order quantities differ |
+| payment_lifecycle | `ops_tender_allocation_mismatch` | Finalized tender allocations do not equal order payment obligation |
+| payment_lifecycle | `ops_capture_exceeds_authorization` | Captured amount exceeds approved authorization |
+| payment_lifecycle | `ops_payment_currency_mismatch` | Payment currency differs from agreed presentment currency |
+| payment_lifecycle | `ops_voided_authorization_captured` | Capture recorded after confirmed authorization void |
+| payment_lifecycle | `ops_dispute_refund_overlap` | Settled refund overlaps an unreversed dispute debit |
+| refunds | `ops_order_refund_excess` | Order refund credits exceed recorded order total |
+| refunds | `ops_refund_approval_excess` | Completed refund exceeds approved refund amount |
+| refunds | `ops_refund_credit_mismatch` | Completed credit note differs from processor refund |
+| refunds | `ops_return_quantity_excess` | Received return units exceed authorized return quantity |
+| refunds | `ops_restock_before_inspection` | Returned units made sellable before required inspection |
+| inventory | `ops_stock_status_inconsistent` | Managed product marked in stock with no available quantity |
+| inventory | `ops_stock_above_maximum` | Stock exceeds approved storage maximum |
+| inventory | `ops_stock_movement_mismatch` | Closing stock does not reconcile with movement ledger |
+| inventory | `ops_expired_lot_sellable` | Expired lot still recorded as sellable |
+| inventory | `ops_quarantined_stock_sellable` | Quarantined or recalled lot still recorded as sellable |
+| inventory | `ops_reservation_release_overdue` | Expired reservation still holding stock |
+| logistics | `ops_wrong_sku_dispatched` | Dispatched SKU differs from authorized fulfilment SKU |
+| logistics | `ops_delivery_without_dispatch` | Delivered parcel has no recorded dispatch |
+| logistics | `ops_tracking_reused` | Tracking reference assigned to multiple exclusive parcels |
+| logistics | `ops_shipment_after_cancel` | Shipment dispatched after effective cancellation |
+| logistics | `ops_return_in_transit_overdue` | Required reverse-logistics receipt overdue |
+| subscription | `ops_duplicate_subscription_invoice` | Multiple active invoices for one exclusive billing cycle |
+| subscription | `ops_subscription_rate_mismatch` | Billed base subscription amount differs from contracted rate |
+| subscription | `ops_trial_billed_early` | Subscription charged before agreed free-trial end |
+| subscription | `ops_cancelled_access_overdue` | Access remains active after required cancellation cutoff |
+| accounting | `ops_invoice_balance_mismatch` | Invoice total does not reconcile to paid, credited and outstanding amounts |
+| accounting | `ops_paid_invoice_outstanding` | Invoice marked paid with positive outstanding balance |
+| accounting | `ops_vendor_bill_overdue` | Approved vendor bill balance overdue |
+| accounting | `ops_journal_unbalanced` | Posted journal debit and credit totals differ |
+| accounting | `ops_bank_ledger_balance_mismatch` | Statement closing balance differs from reconciled ledger balance |
+| accounting | `ops_duplicate_bank_transaction` | Bank transaction imported more than once |
+| supply | `ops_po_delivery_overdue` | Required supplier delivery quantity overdue |
+| supply | `ops_po_overreceipt` | Received quantity exceeds approved purchase order quantity |
+| supply | `ops_supplier_credit_overdue` | Expected supplier credit remains outstanding after deadline |
+| supply | `ops_purchase_below_moq` | Committed purchase below supplier minimum order quantity |
+| supply | `ops_purchase_budget_exceeded` | Committed procurement spend exceeds approved budget |
+| controls | `ops_supplier_bank_unverified` | Changed supplier bank details used without required verification |
+| controls | `ops_self_approval` | Request approved by the same actor despite separation requirement |
+| controls | `ops_approval_amount_exceeded` | Executed amount exceeds documented approval ceiling |
+| controls | `ops_approval_expired_at_execution` | Operation executed after its required approval expired |
+| controls | `ops_restricted_listing_active` | Listing remains active despite explicit publication hold |
+| workflow | `ops_batch_count_mismatch` | Completed batch accepted count differs from source manifest |
+| workflow | `ops_duplicate_execution` | Multiple successful executions for an exclusive business request |
+| workflow | `ops_dead_letter_overdue` | Required failed-record review overdue |
+
+## Catalog count
+
+| Domain | Rules |
+|---|---:|
+| commerce | 12 |
+| refunds | 7 |
+| settlement | 9 |
+| payment_lifecycle | 10 |
+| subscription | 9 |
+| inventory | 11 |
+| logistics | 10 |
+| accounting | 14 |
+| workflow | 8 |
+| supply | 5 |
+| controls | 5 |
+| **Total** | **100** |
+
+Historical contradictions require reviewed corrected evidence, not a made-up reversal. The synthetic corrected observations demonstrate engine state transitions only.

@@ -23,15 +23,15 @@ class OperationsTests(unittest.TestCase):
     def rules(self,t=T):
         return {i["rule"]:i for i in self.engine.scan(t)["incidents"]}
     def test_catalog(self):
-        self.assertEqual(len(RULES),50)
-        self.assertEqual(len(OP_RULES),33)
+        self.assertEqual(len(RULES),100)
+        self.assertEqual(len(OP_RULES),83)
         self.assertCountEqual([c[0] for c in cases(T)],OP_RULES)
         self.assertCountEqual([r["rule"] for r in catalog()],RULES)
     def test_demo_idempotent(self):
         for _ in range(2):
             state=seed_operations(self.engine)
             self.assertCountEqual([i["rule"] for i in state["incidents"]],OP_RULES)
-            self.assertEqual(len(state["operations"]),33)
+            self.assertEqual(len(state["operations"]),83)
     def test_stale_cutoff_never_ages_into_a_new_deadline(self):
         r=self.record("shipment","shipment",{"dispatch_required":True,"dispatch_status":"pending","dispatch_due":T+10})
         operations.ingest(self.engine,r,T)
@@ -148,21 +148,28 @@ class OperationsTests(unittest.TestCase):
 def rule_test(case):
     key,kind,bad,fix=case
     def test(self):
+        incomplete=self.record(key,kind,bad,T-1,id="incomplete",complete=False)
+        self.assertTrue(operations.ingest(self.engine,incomplete,T))
+        self.assertNotIn(key,self.rules())
         open_rec=self.record(key,kind,bad)
         self.assertTrue(operations.ingest(self.engine,open_rec,T))
         self.assertEqual(self.rules()[key]["state"],"open")
         inc=self.rules()[key]
-        self.assertEqual(self.engine.evidence(inc["id"])[0]["data"]["facts"],bad)
+        self.assertEqual(self.engine.evidence(inc["id"])[-1]["data"]["facts"],bad)
+        self.assertFalse(operations.ingest(self.engine,open_rec,T))
         self.assertEqual(self.engine.disposition(inc["id"])["outcome"],None)
         corrected={**bad,**fix}
-        r=self.record(key,kind,corrected,T+1,id="fixed")
-        operations.ingest(self.engine,r,T+1)
-        self.assertEqual(self.rules(T+1)[key]["state"],"resolved")
+        missing=self.record(key,kind,{},T+1,id="missing")
+        operations.ingest(self.engine,missing,T+1)
+        self.assertEqual(self.rules(T+1)[key]["state"],"open")
+        r=self.record(key,kind,corrected,T+2,id="fixed")
+        operations.ingest(self.engine,r,T+2)
+        self.assertEqual(self.rules(T+2)[key]["state"],"resolved")
         self.assertEqual(self.engine.history(inc["id"])[-1]["action"],"resolved")
         # A healthy scope observed first must not create this incident.
-        r=self.record(key,kind,corrected,T+1,id="healthy",account="healthy")
-        operations.ingest(self.engine,r,T+1)
-        self.assertEqual(len([i for i in self.engine.scan(T+1)["incidents"] if i["rule"]==key]),1)
+        r=self.record(key,kind,corrected,T+2,id="healthy",account="healthy")
+        operations.ingest(self.engine,r,T+2)
+        self.assertEqual(len([i for i in self.engine.scan(T+2)["incidents"] if i["rule"]==key]),1)
     return test
 for case in cases(T):
     setattr(OperationsTests,"test_rule_"+case[0],rule_test(case))

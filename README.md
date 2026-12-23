@@ -8,7 +8,7 @@
 
 OpenBusinessGuard is a modular, self-hosted infrastructure project for business-process monitoring. It accepts signed payment/order events and normalized business records, continuously checks deterministic business invariants, autonomously prepares evidence-linked investigations, publishes incident alerts, and permits an operator-approved reconciliation request. It never treats an AI answer or an acknowledged request as proof of recovery.
 
-**Status: v0.7.0 developer preview.** Executable end-to-end local reference implementation; not yet live-provider-certified or production-security-reviewed. No business data or API keys are bundled. The open-source license is Apache-2.0.
+**Status: v0.8.0 developer preview.** Executable end-to-end local reference implementation; not yet live-provider-certified or production-security-reviewed. No business data or API keys are bundled. The open-source license is Apache-2.0.
 
 ## Try it in under a minute
 
@@ -21,12 +21,14 @@ Visit http://127.0.0.1:8787. Demo data is synthetic and never sends notification
 
 v0.7 adds private pilot initialization, demo/live database mode guard, currency-separated non-additive business impact indicators, source/operational/settlement health, and optional durable Slack, Teams Workflows and SMTP delivery with retry, per-destination state, leases and auditable attempts. It does not add native integrations to all 50 rules or certify a live merchant.
 
+v0.8 doubles the executable catalog to **100 rules across 11 domains**. The 50 new checks cover checkout and tender integrity, discount authority, returns, stock safety, shipment and subscription consistency, invoice balances, procurement and operational controls. Native read-only WooCommerce REST v3 and Xero Accounting readers supplement Stripe and Shopify. See [INTEGRATIONS.md](INTEGRATIONS.md) for setup, exact mappings, credential requirements and limitations. The rest of the operations profiles require trusted source mappings; this is not 100 native integrations or a certified fraud prevention system.
+
 ## Architecture and component map
 
 | Component | Module | Purpose |
 |---|---|---|
 | Contract | EVENTS.md | Stable, normalized event vocabulary and source-coverage rules |
-| Connect | obg.gateway / obg.connectors | Signed Stripe snapshot and Shopify webhook normalization |
+| Connect | obg.gateway / obg.connectors / obg.native_sync | Signed Stripe and Shopify events; read-only WooCommerce and Xero records |
 | Watch | obg.engine / obg.sync / obg.sdk | Authenticated event ingestion, replay, deterministic incident detection |
 | Investigate | obg.worker / obg.observability / obg.agent | Automatic evidence-based hypotheses; optional local LLM advisory |
 | Govern | obg.recovery | Version-bound evidence/digest approval, expiry and one-time dispatch of a reconciliation request |
@@ -56,7 +58,7 @@ openbusinessguard --db /protected/path/obg-live.sqlite3
 
 The operator dashboard is at http://127.0.0.1:8787. A local SDK/connector pushes events to the authenticated local ingestion endpoint. The API and operator interface never bind publicly.
 
-### Supported business scenarios (50 detection rules)
+### Supported business scenarios (100 detection rules)
 
 - Payment without an observed order after the receipt-time grace period and a fresh authoritative order-coverage cutoff beyond that deadline.
 - Distinct payment IDs for the same order reference (potential duplicate, not confirmed duplicate).
@@ -74,7 +76,7 @@ openbusinessguard scenarios
 openbusinessguard scenarios --search refund --json
 ```
 
-In the isolated dashboard demo, **Load additional scenarios** loads four synthetic examples without contacting any external system. Click **Load operations demo** for 33 additional synthetic operational examples. The alert-quality table includes all 50 rules. See [SCENARIOS.md](SCENARIOS.md) for the full coverage, examples and limitations.
+In the isolated dashboard demo, **Load additional scenarios** loads four synthetic examples without contacting any external system. Click **Load operations demo** for 83 additional synthetic operational examples. The alert-quality table includes all 100 rules. See [SCENARIOS.md](SCENARIOS.md) for the full coverage, examples and limitations.
 
 Source connectors must use stable shared references. The original Stripe/Shopify event engine still does not support multi-payment orders, revised order totals or partial fulfilment; the new normalized profiles cover specific quantity and dispute checks, not complete provider lifecycle reconciliation. Multi-merchant tenancy still requires future handling. Never equate exposure with proven revenue loss.
 
@@ -169,7 +171,7 @@ The new prepaid order rule requires explicit `order.payment_required` evidence f
 
 ## v0.6.0 — business operations across nine domain categories
 
-50 deterministic detection rules: six commerce, two cumulative refund, nine settlement, five payment lifecycle, five subscription, five inventory, five logistics, eight accounting and five workflow rules. The 33 new rules accept typed, evidence-linked snapshots over 16 operational record profiles. They are executable, not placeholders. Authenticated `POST /api/operations`, Python SDK and `openbusinessguard operations-sync --file observations.json` use the same validation and ingestion path. See [OPERATIONS.md](OPERATIONS.md) for all field contracts, examples and limits.
+v0.6 originally introduced 50 deterministic detection rules: six commerce, two cumulative refund, nine settlement, five payment lifecycle, five subscription, five inventory, five logistics, eight accounting and five workflow rules. The 33 new rules accept typed, evidence-linked snapshots over 16 operational record profiles. They are executable, not placeholders. Authenticated `POST /api/operations`, Python SDK and `openbusinessguard operations-sync --file observations.json` use the same validation and ingestion path. See [OPERATIONS.md](OPERATIONS.md) for all field contracts, examples and limits.
 
 Scope is per entity, account and record kind; full coherent snapshots have explicit observation timestamps and evidence references for every fact. A stale pre-deadline observation cannot age into a finding; incomplete or missing facts remain unknown. Cross-system checks require distinct source references. The dashboard search, incident evidence, review metrics, local investigation and approval-gated operator requests are shared across all rules.
 

@@ -11,6 +11,7 @@ GROUPS={
     "settlement": tuple(k for k in RULES if k.startswith("settlement_")),
 }
 
+GROUPS={k:list(v) for k,v in GROUPS.items()}
 for rule in OP_RULES.values():
     GROUPS.setdefault(rule.domain,[]).append(rule.key)
 

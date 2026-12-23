@@ -1,6 +1,6 @@
 # Operational evidence contract (v0.6.0)
 
-33 operational checks complement the 17 existing commerce/refund/settlement rules. They are read-only observations in the existing single-business local dashboard, MCP status/inspection, per-rule review and human-approved reconciliation queue. They do not execute approvals, cancellations, orders, refunds, stock updates or financial transfers.
+83 operational checks complement the 17 existing commerce/refund/settlement rules. They are read-only observations in the existing single-business local dashboard, MCP status/inspection, per-rule review and human-approved reconciliation queue. They do not execute approvals, cancellations, orders, refunds, stock updates or financial transfers.
 
 ## Import API and trust model
 
@@ -256,4 +256,63 @@ openbusinessguard scenarios --search inventory
 openbusinessguard --demo
 openbusinessguard resilience
 ```
-Click Load operations demo on the local dashboard for 33 synthetic examples. It is blocked in live ingestion mode. Do not point demo mode at a live database. Golden examples and corrective observations are in `obg/ops_examples.py`; the automated suite verifies every new rule. The sample inputs do not establish actual provider/customer data. Current connector support does not imply a native live connector for each of these profiles; a trusted importer is required. Full provider acceptance, external security review, production load and live accuracy remain open.
+Click Load operations demo on the local dashboard for 83 synthetic examples. It is blocked in live ingestion mode. Do not point demo mode at a live database. Golden examples and corrective observations are in `obg/ops_examples.py`; the automated suite verifies every new rule. The sample inputs do not establish actual provider/customer data. Current connector support does not imply a native live connector for each of these profiles; a trusted importer is required. Full provider acceptance, external security review, production load and live accuracy remain open.
+
+## v0.8 expanded operational profile reference
+
+The existing normalized ingestion contract is unchanged. The following 50 rule schemas supplement the v0.6 profiles. Every field requires an opaque source reference. For cross-source comparisons, distinct references are necessary but not sufficient: the importer must actually establish the independent evidence. A false comparability or eligibility flag means unknown for the new conditional checks unless the rule explicitly evaluates the state itself. Immutable historical facts may only be corrected by authoritative revised evidence, not a subsequent unrelated action. Deadlines evaluate against the observation cutoff, not wall-clock aging.
+
+Types: B explicit boolean; N nonnegative integer; S signed integer; T integer epoch seconds; C ISO currency; D distinct opaque IDs; enumerated values shown in parentheses. Money amounts must use the same normalized minor units. Keep business scopes stable across observations.
+
+| Rule | Profile | Required facts | Independent evidence fields |
+|---|---|---|---|
+| `ops_checkout_quote_mismatch` | `checkout_quote` | quote_comparable: bool, accepted_total: nonnegative, committed_total: nonnegative, tolerance: nonnegative, currency: currency | accepted_total, committed_total |
+| `ops_order_total_arithmetic` | `order_ledger` | components_complete: bool, line_net: signed, line_tax: signed, shipping_total: signed, shipping_tax: signed, fee_total: signed, fee_tax: signed, order_total: nonnegative, tolerance: nonnegative, currency: currency | Single coherent record |
+| `ops_sale_below_price_floor` | `price_floor` | floor_applies: bool, minimum_price: nonnegative, actual_price: nonnegative, currency: currency | minimum_price, actual_price |
+| `ops_discount_exceeds_authority` | `discount_grant` | cap_applies: bool, approved_discount: nonnegative, applied_discount: nonnegative, currency: currency | approved_discount, applied_discount |
+| `ops_coupon_redemption_excess` | `coupon_redemption` | limit_applies: bool, permitted_uses: nonnegative, successful_uses: nonnegative | permitted_uses, successful_uses |
+| `ops_order_quantity_mismatch` | `order_line` | line_comparable: bool, accepted_qty: nonnegative, committed_qty: nonnegative | accepted_qty, committed_qty |
+| `ops_tender_allocation_mismatch` | `tender_group` | tender_complete: bool, required_total: nonnegative, allocated_total: nonnegative, currency: currency | required_total, allocated_total |
+| `ops_capture_exceeds_authorization` | `capture_limit` | limit_comparable: bool, authorized_amount: nonnegative, captured_amount: nonnegative, currency: currency | authorized_amount, captured_amount |
+| `ops_payment_currency_mismatch` | `payment_currency` | currency_comparable: bool, agreed_currency: currency, paid_currency: currency | agreed_currency, paid_currency |
+| `ops_voided_authorization_captured` | `void_capture` | lifecycle_comparable: bool, void_at: time, capture_at: time, captured_amount: nonnegative, currency: currency | void_at, capture_at |
+| `ops_dispute_refund_overlap` | `dispute_refund` | overlap_verified: bool, net_dispute_debit: nonnegative, overlapping_refund: nonnegative, currency: currency | net_dispute_debit, overlapping_refund |
+| `ops_order_refund_excess` | `order_refund_ledger` | refunds_complete: bool, order_total: nonnegative, refund_total: nonnegative, currency: currency | Single coherent record |
+| `ops_refund_approval_excess` | `refund_approval` | approval_comparable: bool, approved_amount: nonnegative, refunded_amount: nonnegative, currency: currency | approved_amount, refunded_amount |
+| `ops_refund_credit_mismatch` | `refund_credit` | credit_comparable: bool, credit_amount: nonnegative, processor_refund: nonnegative, currency: currency | credit_amount, processor_refund |
+| `ops_return_quantity_excess` | `return_line` | return_comparable: bool, authorized_qty: nonnegative, received_qty: nonnegative | authorized_qty, received_qty |
+| `ops_restock_before_inspection` | `return_restock` | inspection_required: bool, approved_sellable_qty: nonnegative, restocked_sellable_qty: nonnegative | approved_sellable_qty, restocked_sellable_qty |
+| `ops_stock_status_inconsistent` | `stock_status` | managed: bool, backorders_allowed: bool, stock_quantity: signed, stock_status: instock/outofstock/onbackorder | Single coherent record |
+| `ops_stock_above_maximum` | `stock_maximum` | maximum_applies: bool, maximum_qty: nonnegative, on_hand: signed | maximum_qty, on_hand |
+| `ops_stock_movement_mismatch` | `stock_movement` | movement_complete: bool, opening_qty: signed, net_movement: signed, closing_qty: signed, tolerance: nonnegative | Single coherent record |
+| `ops_expired_lot_sellable` | `lot_expiry` | expiry_applies: bool, expiry_at: time, sellable_qty: nonnegative | expiry_at, sellable_qty |
+| `ops_quarantined_stock_sellable` | `lot_quarantine` | hold_active: bool, sellable_qty: nonnegative | hold_active, sellable_qty |
+| `ops_reservation_release_overdue` | `reservation_release` | release_required: bool, release_due: time, reserved_qty: nonnegative | release_due, reserved_qty |
+| `ops_wrong_sku_dispatched` | `dispatch_item` | sku_comparable: bool, authorized_skus: ids, dispatched_skus: ids | authorized_skus, dispatched_skus |
+| `ops_delivery_without_dispatch` | `delivery_chain` | dispatch_required: bool, delivered: bool, dispatch_recorded: bool | delivered, dispatch_recorded |
+| `ops_tracking_reused` | `tracking_group` | exclusive_tracking: bool, active_parcel_ids: ids | Single coherent record |
+| `ops_shipment_after_cancel` | `cancelled_shipment` | cancel_applies: bool, cancel_at: time, dispatch_at: time | cancel_at, dispatch_at |
+| `ops_return_in_transit_overdue` | `return_shipment` | receipt_required: bool, received: bool, receipt_due: time | received, receipt_due |
+| `ops_duplicate_subscription_invoice` | `subscription_invoice_group` | exclusive_invoice: bool, active_invoice_ids: ids | Single coherent record |
+| `ops_subscription_rate_mismatch` | `subscription_rate` | rate_comparable: bool, contract_amount: nonnegative, billed_amount: nonnegative, currency: currency | contract_amount, billed_amount |
+| `ops_trial_billed_early` | `trial_billing` | free_trial_applies: bool, trial_end: time, charge_at: time, charged_amount: nonnegative, currency: currency | trial_end, charge_at |
+| `ops_cancelled_access_overdue` | `cancelled_access` | termination_required: bool, entitlement_active: bool, termination_due: time | entitlement_active, termination_due |
+| `ops_invoice_balance_mismatch` | `invoice_balance` | balance_comparable: bool, invoice_total: nonnegative, amount_paid: nonnegative, amount_credited: nonnegative, amount_due: nonnegative, tolerance: nonnegative, currency: currency | Single coherent record |
+| `ops_paid_invoice_outstanding` | `invoice_balance` | marked_paid: bool, amount_due: nonnegative, currency: currency | Single coherent record |
+| `ops_vendor_bill_overdue` | `payable` | payment_required: bool, amount_due: nonnegative, payment_due: time, currency: currency | Single coherent record |
+| `ops_journal_unbalanced` | `journal` | journal_complete: bool, debits: nonnegative, credits: nonnegative, currency: currency | Single coherent record |
+| `ops_bank_ledger_balance_mismatch` | `bank_balance` | balance_comparable: bool, statement_balance: signed, reconciled_ledger_balance: signed, tolerance: nonnegative, currency: currency | statement_balance, reconciled_ledger_balance |
+| `ops_duplicate_bank_transaction` | `bank_transaction_group` | exclusive_transaction: bool, active_entry_ids: ids | Single coherent record |
+| `ops_po_delivery_overdue` | `purchase_delivery` | delivery_required: bool, ordered_qty: nonnegative, received_qty: nonnegative, delivery_due: time | ordered_qty, received_qty |
+| `ops_po_overreceipt` | `purchase_receipt` | receipt_comparable: bool, approved_qty: nonnegative, received_qty: nonnegative, allowed_extra: nonnegative | approved_qty, received_qty |
+| `ops_supplier_credit_overdue` | `supplier_credit` | credit_required: bool, expected_credit: nonnegative, applied_credit: nonnegative, credit_due: time, currency: currency | expected_credit, applied_credit |
+| `ops_purchase_below_moq` | `purchase_moq` | moq_applies: bool, minimum_qty: nonnegative, ordered_qty: nonnegative | minimum_qty, ordered_qty |
+| `ops_purchase_budget_exceeded` | `purchase_budget` | budget_comparable: bool, budget: nonnegative, committed_spend: nonnegative, currency: currency | budget, committed_spend |
+| `ops_supplier_bank_unverified` | `vendor_bank_change` | verification_required: bool, changed_destination_used: bool, destination_verified: bool | changed_destination_used, destination_verified |
+| `ops_self_approval` | `approval_separation` | separation_required: bool, requester_ids: ids, approver_ids: ids | requester_ids, approver_ids |
+| `ops_approval_amount_exceeded` | `approval_amount` | approval_comparable: bool, approved_amount: nonnegative, executed_amount: nonnegative, currency: currency | approved_amount, executed_amount |
+| `ops_approval_expired_at_execution` | `approval_expiry` | validity_required: bool, approval_expires: time, executed_at: time | approval_expires, executed_at |
+| `ops_restricted_listing_active` | `listing_hold` | publication_prohibited: bool, listing_active: bool | publication_prohibited, listing_active |
+| `ops_batch_count_mismatch` | `batch_reconcile` | manifest_comparable: bool, source_count: nonnegative, committed_count: nonnegative | source_count, committed_count |
+| `ops_duplicate_execution` | `execution_group` | exclusive_execution: bool, successful_execution_ids: ids | Single coherent record |
+| `ops_dead_letter_overdue` | `dead_letter` | review_required: bool, reviewed: bool, review_due: time | Single coherent record |

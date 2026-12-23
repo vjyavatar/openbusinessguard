@@ -13,6 +13,9 @@ from pathlib import Path
 from .ops_rules import RULES,SCHEMAS,B,N,S,T,C,D
 from . import settlement
 
+RULES_BY_KIND={}
+for rule in RULES.values():RULES_BY_KIND.setdefault(rule.kind,[]).append(rule)
+
 OPERATIONS_RULES={r.key:(r.title,r.severity,r.check) for r in RULES.values()}
 MAX=10**12
 IDENT=re.compile(r"^[A-Za-z0-9_.-]{1,96}$")
@@ -48,8 +51,8 @@ def validate(record,now):
         elif typ==S: settlement.money(value,-MAX,MAX)
         elif typ==T:
             settlement.money(value,0,MAX)
-            if field in {"issued_at","approved_at","executed_at","last_progress"}:
-                if value>observed or (field=="last_progress" and value==0):raise ValueError("Invalid observed event timestamp")
+            if field in {"issued_at","approved_at","executed_at","last_progress","void_at","capture_at","cancel_at","dispatch_at","charge_at"}:
+                if value>observed or (field not in {"issued_at","approved_at","executed_at"} and value==0):raise ValueError("Invalid observed event timestamp")
             elif not value:raise ValueError("Explicit deadline/date must be positive")
         elif typ==C:settlement.currency(value)
         elif typ==D:
@@ -97,8 +100,7 @@ def evaluate(db,now):
     for row in rows:
         r=json.loads(row["payload"]);scope=row["scope"];f=r["facts"];refs=r["evidence"]
         checked=0;matched=0
-        for rule in RULES.values():
-            if rule.kind!=r["kind"]:continue
+        for rule in RULES_BY_KIND[r["kind"]]:
             v=None
             if r["observed"]<=now and r["complete"] and set(rule.fields)<=set(f):
                 # Distinct references are a minimum provenance safeguard, not proof

@@ -1,6 +1,8 @@
 """Isolated synthetic examples. Never use these records with a real connector."""
 # Each tuple: rule, record kind, discrepant facts, positive corrected facts.
 # Relative time offsets are materialized at fixture creation, not at scan time.
+from .expanded_examples import cases as expanded_cases
+
 def cases(t):
     past=t-60;future=t+60
     return [
@@ -37,7 +39,7 @@ def cases(t):
       ("ops_workflow_sla","workflow_run",{"completion_required":True,"run_status":"running","completion_due":past},{"run_status":"completed"}),
       ("ops_workflow_failed","workflow_run",{"run_status":"failed"},{"run_status":"completed"}),
       ("ops_workflow_stalled","workflow_run",{"run_status":"running","last_progress":t-600,"max_idle_seconds":300},{"last_progress":t}),
-    ]
+    ] + expanded_cases(t)
 
 def observation(rule,kind,facts,observed,id,account="demo-operations",complete=True):
     return {"id":id,"kind":kind,"account":account,"entity":rule,"observed":observed,"complete":complete,

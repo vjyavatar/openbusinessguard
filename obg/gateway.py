@@ -2,11 +2,13 @@
 import argparse, json, os
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from .engine import Engine, Config
+from .control import bind_mode
 from .connectors import stripe_verify,shopify_verify,stripe_event,shopify_event,SignatureError,MappingError
 
 def make_gateway(engine,port=8788,stripe_secret=None,shopify_secret=None,shop=None,allow_test=False):
     if not stripe_secret and not shopify_secret: raise ValueError("At least one webhook signing secret required")
     if shopify_secret and not shop: raise ValueError("Shop domain required")
+    bind_mode(engine,"demo" if allow_test else "live")
     class Handler(BaseHTTPRequestHandler):
         def setup(self):
             super().setup(); self.connection.settimeout(10)

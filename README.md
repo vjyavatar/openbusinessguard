@@ -8,7 +8,18 @@
 
 OpenBusinessGuard is a modular, self-hosted infrastructure project for business-process monitoring. It accepts signed payment/order events and normalized business records, continuously checks deterministic business invariants, autonomously prepares evidence-linked investigations, publishes incident alerts, and permits an operator-approved reconciliation request. It never treats an AI answer or an acknowledged request as proof of recovery.
 
-**Status: v0.6.0 developer preview.** Executable end-to-end local reference implementation; not yet live-provider-certified or production-security-reviewed. No business data or API keys are bundled. The open-source license is Apache-2.0.
+**Status: v0.7.0 developer preview.** Executable end-to-end local reference implementation; not yet live-provider-certified or production-security-reviewed. No business data or API keys are bundled. The open-source license is Apache-2.0.
+
+## Try it in under a minute
+
+```sh
+pip install --upgrade openbusinessguard
+openbusinessguard --demo
+```
+
+Visit http://127.0.0.1:8787. Demo data is synthetic and never sends notifications. For a separate managed local pilot run `openbusinessguard pilot init`, `openbusinessguard pilot check`, and `openbusinessguard pilot start`. See [PILOT.md](PILOT.md) for secure onboarding, live connection requirements, opt-in notification delivery and acceptance criteria.
+
+v0.7 adds private pilot initialization, demo/live database mode guard, currency-separated non-additive business impact indicators, source/operational/settlement health, and optional durable Slack, Teams Workflows and SMTP delivery with retry, per-destination state, leases and auditable attempts. It does not add native integrations to all 50 rules or certify a live merchant.
 
 ## Architecture and component map
 
@@ -19,7 +30,8 @@ OpenBusinessGuard is a modular, self-hosted infrastructure project for business-
 | Watch | obg.engine / obg.sync / obg.sdk | Authenticated event ingestion, replay, deterministic incident detection |
 | Investigate | obg.worker / obg.observability / obg.agent | Automatic evidence-based hypotheses; optional local LLM advisory |
 | Govern | obg.recovery | Version-bound evidence/digest approval, expiry and one-time dispatch of a reconciliation request |
-| Alerts | obg.alerts | Durable, deduplicated incident alert queue |
+| Alerts | obg.alerts / obg.notifications | Durable local alert queue; opt-in per-route notification attempts |
+| Pilot | obg.pilot / obg.control | Private local onboarding and impact/connection health |
 | Resilience | obg.resilience | Safe, isolated failure scenario runner |
 | Operations UI | obg.server | Local dashboard and operator API |
 | MCP | obg.mcp_server | Official MCP SDK stdio interface for incident/status inspection |

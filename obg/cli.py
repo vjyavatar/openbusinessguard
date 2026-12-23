@@ -2,8 +2,10 @@
 import sys
 def main():
     command=sys.argv[1] if len(sys.argv)>1 else ""
-    if command in ("gateway","mcp","doctor","resilience","sync","settlement-sync","scenarios","operations-sync","bank-sync"):
-        if command=="gateway":from .gateway import main as run
+    if command in ("gateway","mcp","doctor","resilience","sync","settlement-sync","scenarios","operations-sync","bank-sync","pilot","notify"):
+        if command=="pilot":from .pilot import main as run
+        elif command=="notify":from .notifications import main as run
+        elif command=="gateway":from .gateway import main as run
         elif command=="mcp":from .mcp_server import main as run
         elif command=="doctor":from .doctor import main as run
         elif command=="sync":from .sync import main as run

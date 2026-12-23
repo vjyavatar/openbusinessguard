@@ -14,10 +14,13 @@ from .demo import seed, seed_settlement, seed_expanded, seed_operations
 from .agent import investigate
 from .recovery import Recovery
 from .alerts import Alerts
+from .control import bind_mode,summarize
+from .notifications import health as notification_health
 from .worker import Investigator
 from .observability import investigate as evidence_report
 
 def make_server(engine,port=8787,demo=False,key=None,model=None,recovery_key=None):
+    bind_mode(engine,"demo" if demo else "live")
     recovery=Recovery(engine)
     alerts=Alerts(engine)
     investigator=Investigator(engine,model)
@@ -59,7 +62,8 @@ def make_server(engine,port=8787,demo=False,key=None,model=None,recovery_key=Non
                 return self.send(200,{"requests":[r for r in recovery.list() if r["state"]=="dispatched"]})
             if not self.auth(token,"X-UI-Token"): return self.send(401,{"error":"Unauthorized"})
             if u.path=="/api/status":
-                return self.send(200,{**engine.scan(),"demo":demo,"ai_configured":bool(model)})
+                snap=engine.scan()
+                return self.send(200,{**snap,"demo":demo,"ai_configured":bool(model),"control":summarize(snap,freshness=engine.config.freshness),"notifications":notification_health(engine) if not demo else []})
             if u.path=="/api/operations":
                 return self.send(200,{"operations":engine.scan()["operations"]})
             if u.path=="/api/settlements":

@@ -4,7 +4,7 @@ import sqlite3
 import time
 from contextlib import closing
 from dataclasses import dataclass
-from . import settlement, operations
+from . import settlement, operations, split_tender
 
 KINDS = {"payment.succeeded", "payment.refunded", "order.created", "order.payment_required", "order.fulfilled", "order.cancelled", "source.heartbeat", "source.coverage"}
 SOURCE_MARKERS = {"source.heartbeat", "source.coverage"}
@@ -55,6 +55,7 @@ class Engine:
             """)
             settlement.prepare_schema(db)
             operations.prepare_schema(db)
+            split_tender.prepare_schema(db)
     def db(self):
         db = sqlite3.connect(self.path, timeout=10)
         db.row_factory = sqlite3.Row
@@ -136,6 +137,7 @@ class Engine:
                 if r["kind"] not in SOURCE_MARKERS:
                     grouped.setdefault(r["ref"],[]).append(r)
             found={}
+            authorized_splits={}
             def emit(rule, ref, evidence, amount=None, currency=None):
                 found[f"{rule}:{ref}"]=(rule,ref,sorted({r["id"] for r in evidence}),amount,currency)
             for ref, group in grouped.items():
@@ -182,7 +184,11 @@ class Engine:
                     currs={r["currency"] for r in active}
                     emit("missing_order",ref,active+[refunds[r["object_id"]] for r in active if r["object_id"] in refunds],sum(outstanding(r) for r in active) if len(currs)==1 else None,next(iter(currs)) if len(currs)==1 else None)
                 if len(active)>1:
-                    emit("duplicate_payment",ref,active)
+                    authorization=split_tender.matching_id(db,ref,group,orders,payments,now,self.config.freshness)
+                    if authorization:
+                        authorized_splits[ref]=authorization
+                    else:
+                        emit("duplicate_payment",ref,active)
                 if len(active)==1 and len({r["object_id"] for r in orders})==1:
                     p,o=active[0],orders[-1]
                     if (p["amount"],p["currency"])!=(o["amount"],o["currency"]):
@@ -208,8 +214,11 @@ class Engine:
                     db.execute("UPDATE incidents SET state='open',evidence=?,amount=?,currency=?,updated=? WHERE id=?",(evidence_json,amount,currency,now,key))
                     self.audit(db,key,"reopened",now,"Rule matched again")
                 elif (old["evidence"],old["amount"],old["currency"])!=(evidence_json,amount,currency):
-                    db.execute("UPDATE incidents SET evidence=?,amount=?,currency=?,updated=? WHERE id=?",(evidence_json,amount,currency,now,key))
+                    db.execute("UPDATE incidents SET state='open',evidence=?,amount=?,currency=?,updated=? WHERE id=?",(evidence_json,amount,currency,now,key))
                     self.audit(db,key,"evidence_updated",now,"New matching records")
+                    if old["state"]=="reviewed":
+                        # Only a resolved case can reopen as a new alert episode.
+                        self.audit(db,key,"review_invalidated",now,"Changed evidence requires fresh review")
             # Clear only with positive, rule-specific evidence; stale/missing data never clears a case.
             for key, old in existing.items():
                 if key in found or old["state"]=="resolved":
@@ -224,14 +233,21 @@ class Engine:
                         # incident or preserve an obsolete approval digest.
                         ids=sorted(set(json.loads(old["evidence"]))|set(verdict[1]))
                         if ids!=sorted(json.loads(old["evidence"])):
-                            db.execute("UPDATE incidents SET evidence=?,updated=? WHERE id=?",(json.dumps(ids),now,key))
+                            db.execute("UPDATE incidents SET state='open',evidence=?,updated=? WHERE id=?",(json.dumps(ids),now,key))
                             self.audit(db,key,"evidence_updated",now,"New observation inconclusive; previous finding retained")
+                            if old["state"]=="reviewed":
+                                self.audit(db,key,"review_invalidated",now,"Inconclusive evidence requires fresh review")
                     continue
                 if old["rule"] in settlement.SETTLEMENT_RULES:
                     verdict=verdicts.get((old["rule"],old["ref"]))
                     if verdict and verdict[0] is False:
                         db.execute("UPDATE incidents SET state='resolved',evidence=?,updated=? WHERE id=?",(json.dumps(sorted(verdict[1])),now,key))
                         self.audit(db,key,"resolved",now,"Positive settlement reconciliation evidence; no provider mutation")
+                    continue
+                authorization=authorized_splits.get(old["ref"])
+                if authorization and old["rule"] in {"duplicate_payment","amount_mismatch"}:
+                    db.execute("UPDATE incidents SET state='resolved',updated=? WHERE id=?",(now,key))
+                    self.audit(db,key,"resolved",now,"Verified exact checkout split allocation "+authorization)
                     continue
                 group=grouped.get(old["ref"],[])
                 kinds={r["kind"] for r in group}

@@ -5,7 +5,7 @@
 | Rule | Example | Evidence boundary |
 |---|---|---|
 | missing_order | $100 captured, order absent | Fresh complete order coverage after grace |
-| duplicate_payment | Two captures share one order reference | Possible duplicate; split tenders not supported |
+| duplicate_payment | Two captures share one order reference | Possible duplicate unless a trusted checkout allocation matches exactly. See [SPLIT_TENDER.md](SPLIT_TENDER.md) |
 | amount_mismatch | $100 order, $90 capture | One order and one active payment |
 | fulfilment_delay | Paid order still unfulfilled | Complete order coverage beyond deadline |
 | cancelled_paid | Cancelled order retains captured payment | Positive cancellation and payment |

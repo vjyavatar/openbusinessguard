@@ -25,6 +25,31 @@ class Recovery:
         return self.digest({"id":row["id"],"evidence":json.loads(row["evidence"]),"amount":row["amount"],"currency":row["currency"]})
     def _row(self,row):
         return {**dict(row),"payload":json.loads(row["payload"])}
+    def _episode_id(self,db,key):
+        episode=self.engine._episode(db,key)
+        if not episode:
+            raise ValueError("Incident episode required")
+        return episode["episode_id"]
+    def _retire_previous(self,db,row,episode_id,now):
+        # Reopened incidents can reuse exactly the same payment evidence.
+        # Only a positive resolution separates two episodes of the same case.
+        prior=json.loads(row["payload"]).get("episode_id")
+        if prior==episode_id:
+            return False
+        if row["state"]=="dispatched":
+            # Legacy dispatches have no episode link. Keep their existing
+            # resolved-state check rather than assuming they were completed.
+            if prior is None or not db.execute(
+                "SELECT 1 FROM audit WHERE incident_id=? AND action='resolved' AND seq>? AND seq<?",
+                (row["incident_id"],prior,episode_id)).fetchone():
+                return False
+            state="verified"
+        else:
+            state="cancelled"
+        db.execute("UPDATE recovery SET state=?,updated=? WHERE id=?",(state,now,row["id"]))
+        self.engine.audit(db,row["incident_id"],"recovery_"+state,now,
+                          "Request outside current alert episode: "+row["id"])
+        return True
     def propose(self,key,now=None):
         now=int(time.time()) if now is None else now
         self.engine.scan(now)
@@ -33,9 +58,10 @@ class Recovery:
             r=self._incident(db,key)
             db.execute("UPDATE recovery SET state='expired',updated=? WHERE incident_id=? AND state IN ('proposed','approved') AND expires<?",(now,key,now))
             old=db.execute("SELECT * FROM recovery WHERE incident_id=? AND state IN ('proposed','approved','dispatched')",(key,)).fetchone()
-            if old:return self._row(old)
+            episode_id=self._episode_id(db,key)
+            if old and not self._retire_previous(db,old,episode_id,now):return self._row(old)
             ident=uuid.uuid4().hex
-            payload={"id":ident,"incident_id":key,"business_ref":r["ref"],"operation":"request_reconciliation","evidence_digest":self._evidence(r),"expires":now+900}
+            payload={"id":ident,"incident_id":key,"episode_id":episode_id,"business_ref":r["ref"],"operation":"request_reconciliation","evidence_digest":self._evidence(r),"expires":now+900}
             digest=self.digest(payload)
             db.execute("INSERT INTO recovery VALUES (?,?,?,?,?,?,?,?)",(ident,key,digest,json.dumps(payload),"proposed",now,now+900,now))
             self.engine.audit(db,key,"recovery_proposed",now,"Reconciliation request requires explicit digest approval")
@@ -48,6 +74,8 @@ class Recovery:
             if not row or row["state"]!=old or row["digest"]!=digest or now>row["expires"]:raise ValueError("Invalid, expired or already used approval")
             incident=self._incident(db,row["incident_id"])
             payload=json.loads(row["payload"])
+            if payload.get("episode_id")!=self._episode_id(db,row["incident_id"]):
+                raise ValueError("Alert episode changed; prepare a new plan")
             if self.digest(payload)!=digest or payload["operation"]!="request_reconciliation" or payload["evidence_digest"]!=self._evidence(incident):raise ValueError("Evidence changed; prepare a new plan")
             db.execute("UPDATE recovery SET state=?,updated=? WHERE id=?",(new,now,ident))
             self.engine.audit(db,row["incident_id"],"recovery_"+new,now,"Approved request only; no payment or order mutation")
@@ -71,5 +99,9 @@ class Recovery:
             db.execute("BEGIN IMMEDIATE")
             db.execute("UPDATE recovery SET state='expired',updated=? WHERE state IN ('proposed','approved') AND expires<?",(now,now))
             db.execute("UPDATE recovery SET state='verified',updated=? WHERE state='dispatched' AND incident_id IN (SELECT id FROM incidents WHERE state='resolved')",(now,))
+            pending=db.execute("SELECT * FROM recovery WHERE state IN ('proposed','approved','dispatched')"+
+                               (" AND incident_id=?" if key else ""),(key,) if key else ()).fetchall()
+            for row in pending:
+                self._retire_previous(db,row,self._episode_id(db,row["incident_id"]),now)
             rows=db.execute("SELECT * FROM recovery WHERE incident_id=? ORDER BY created DESC,id",(key,)) if key else db.execute("SELECT * FROM recovery ORDER BY created DESC,id")
             return [self._row(r) for r in rows]

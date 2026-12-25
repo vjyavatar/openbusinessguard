@@ -71,5 +71,19 @@ on existing cases.
   returns False. Rejected malformed records leave the previous stored decision
   unchanged. Use an explicit withdrawal to invalidate an earlier approval.
 
+## Fresh approval after reopening
+
+An operator can prepare a reconciliation request before the checkout ledger
+arrives. If a matching allocation resolves the warning and later expires or
+is withdrawn, the same captures can trigger a new alert episode. The request
+payload includes the original episode ID. Approval and dispatch reject an
+earlier episode even when the two capture IDs and amounts are unchanged.
+
+Listing requests or proposing a replacement cancels outstanding proposals
+and approvals from earlier episodes, including legacy approvals without an
+episode ID. Review the current evidence and approve a fresh request. For an
+already dispatched, episode-linked request, the intervening resolution
+verifies the earlier request only. The reopened case remains open.
+
 Run the synthetic regression tests with
 `python -m unittest discover -s tests -p 'test_split*.py'`.

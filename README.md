@@ -1,5 +1,7 @@
 # OpenBusinessGuard • BusinessOps infrastructure
 
+[Java 21 + Spring AI quickstart](https://github.com/vjyavatar/batchproof/tree/main/spring-ai) · Run four checkout scenarios locally with both Python MCP servers. No API key required.
+
 <!-- mcp-name: io.github.vjyavatar/openbusinessguard -->
 
 [![QA](https://github.com/vjyavatar/openbusinessguard/actions/workflows/qa.yml/badge.svg)](https://github.com/vjyavatar/openbusinessguard/actions/workflows/qa.yml) [![Releases](https://img.shields.io/github/v/release/vjyavatar/openbusinessguard?include_prereleases)](https://github.com/vjyavatar/openbusinessguard/releases)

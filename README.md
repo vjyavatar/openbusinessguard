@@ -23,6 +23,20 @@ v0.7 adds private pilot initialization, demo/live database mode guard, currency-
 
 v0.8 doubles the executable catalog to **100 rules across 11 domains**. The 50 new checks cover checkout and tender integrity, discount authority, returns, stock safety, shipment and subscription consistency, invoice balances, procurement and operational controls. Native read-only WooCommerce REST v3 and Xero Accounting readers supplement Stripe and Shopify. See [INTEGRATIONS.md](INTEGRATIONS.md) for setup, exact mappings, credential requirements and limitations. The rest of the operations profiles require trusted source mappings; this is not 100 native integrations or a certified fraud prevention system.
 
+## Try the public MCP server
+
+Add `https://batchproof-mcp.onrender.com/mcp` as a **Streamable HTTP** server in your MCP client. No API key. The free host can take about a minute to wake. [Check availability](https://batchproof-mcp.onrender.com/healthz) or [try the browser demo](https://batchproof.celesys.ai/#mcp).
+
+| Ask your assistant | Expected result |
+| --- | --- |
+| Call `check_batch_indices` with expected_count 4 and completed [1,2,2,4]. | 2 is duplicated and 3 is missing. |
+| Compare `batchproof_demo` scenarios mixed and updated. | 96 then 97 verified, without resending. |
+| Call `openbusinessguard_demo` with scenario amount_mismatch. | A synthetic 1,200-cent order and 900-cent payment disagree. |
+
+This shared public sandbox accepts sample scenarios and anonymous positions only. Never send private identifiers, secrets or transaction data. A list check cannot establish real delivery. Use the local server for private work.
+
+[BatchProof source](https://github.com/vjyavatar/batchproof) · [OpenBusinessGuard source](https://github.com/vjyavatar/openbusinessguard)
+
 ## Architecture and component map
 
 | Component | Module | Purpose |

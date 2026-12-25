@@ -1,0 +1,1044 @@
+{
+  "run_id": "batchproof-f9fd9dc3e426",
+  "app": "batchproof",
+  "request_id": "tau-retail-bp-20",
+  "request_summary": {
+    "manifest_items": 20,
+    "db_path": "/tmp/tmpzxxc0x5t/tau_notifications_bp.sqlite3",
+    "sample_ids": [
+      "W2611340",
+      "W4817420",
+      "W6304490",
+      "W5918442",
+      "W2974929",
+      "W9077205",
+      "W9549057",
+      "W8935389"
+    ]
+  },
+  "started_at": 1798235117.71,
+  "finished_at": 1798235117.715,
+  "duration_ms": 5.24,
+  "cycles_completed": 2,
+  "agents_executed": [
+    "business_analyst",
+    "developer",
+    "evaluator",
+    "guardrails_reviewer",
+    "harness_engineer",
+    "qa_engineer",
+    "review_lead"
+  ],
+  "steps": [
+    {
+      "step_id": 1,
+      "cycle": 1,
+      "phase": "plan",
+      "agent_id": "review_lead",
+      "agent_name": "Review lead",
+      "ts": 1798235117.71,
+      "input_refs": [
+        "W2611340",
+        "W4817420",
+        "W6304490",
+        "W5918442",
+        "W2974929",
+        "W9077205",
+        "W9549057",
+        "W8935389",
+        "W2631563",
+        "W6779827"
+      ],
+      "decision": "PLAN_VERIFICATION",
+      "output_summary": {
+        "scope_total": 20,
+        "runs": [
+          "tau-notify"
+        ],
+        "db_path": "/tmp/tmpzxxc0x5t/tau_notifications_bp.sqlite3",
+        "cycle": 1,
+        "max_cycles": 2
+      },
+      "handoff_to": "business_analyst",
+      "duration_ms": 0.008,
+      "guardrail": {
+        "passed": true,
+        "violations": []
+      }
+    },
+    {
+      "step_id": 2,
+      "cycle": 1,
+      "phase": "plan",
+      "agent_id": "business_analyst",
+      "agent_name": "Business analyst",
+      "ts": 1798235117.71,
+      "input_refs": [
+        "W2611340",
+        "W4817420",
+        "W6304490",
+        "W5918442",
+        "W2974929",
+        "W9077205",
+        "W9549057",
+        "W8935389",
+        "W2631563",
+        "W6779827"
+      ],
+      "decision": "ACCEPTANCE_CRITERIA_DEFINED",
+      "output_summary": {
+        "expected_total": 20,
+        "expected_states": {
+          "sent": 20
+        },
+        "zero_tolerance_issues": [
+          "duplicate",
+          "conflict",
+          "missing",
+          "wrong_scope",
+          "invalid",
+          "unavailable"
+        ],
+        "sample_ids": [
+          "W2611340",
+          "W4817420",
+          "W6304490",
+          "W5918442",
+          "W2974929"
+        ]
+      },
+      "handoff_to": "guardrails_reviewer",
+      "duration_ms": 0.019,
+      "guardrail": {
+        "passed": true,
+        "violations": []
+      }
+    },
+    {
+      "step_id": 3,
+      "cycle": 1,
+      "phase": "plan",
+      "agent_id": "guardrails_reviewer",
+      "agent_name": "Guardrails reviewer",
+      "ts": 1798235117.71,
+      "input_refs": [
+        "W2611340",
+        "W4817420",
+        "W6304490",
+        "W5918442",
+        "W2974929",
+        "W9077205",
+        "W9549057",
+        "W8935389",
+        "W2631563",
+        "W6779827"
+      ],
+      "decision": "GUARDRAILS_APPROVED",
+      "output_summary": {
+        "db_exists": true,
+        "read_only_mode_required": true,
+        "query_only_pragma": true,
+        "trusted_schema_off": true,
+        "manifest_nonempty": true,
+        "gateway_no_external_network": true,
+        "valid_manifest_rows": 20,
+        "schema_errors": []
+      },
+      "handoff_to": "developer",
+      "duration_ms": 0.05,
+      "guardrail": {
+        "passed": true,
+        "violations": []
+      }
+    },
+    {
+      "step_id": 4,
+      "cycle": 1,
+      "phase": "act",
+      "agent_id": "developer",
+      "agent_name": "Developer",
+      "ts": 1798235117.711,
+      "input_refs": [
+        "W2611340",
+        "W4817420",
+        "W6304490",
+        "W5918442",
+        "W2974929",
+        "W9077205",
+        "W9549057",
+        "W8935389",
+        "W2631563",
+        "W6779827"
+      ],
+      "decision": "VERIFIED_REVIEW",
+      "output_summary": {
+        "status": "REVIEW",
+        "verified": 16,
+        "total": 20,
+        "review_count": 4,
+        "remediation_plan": [
+          {
+            "id": "W2611340",
+            "issue": "duplicate",
+            "read_only_plan": "Deduplicate downstream delivery/write key before retry; do not resend."
+          },
+          {
+            "id": "W4817420",
+            "issue": "conflict",
+            "read_only_plan": "Inspect source vs outcome state mismatch; reconcile before marking complete."
+          },
+          {
+            "id": "W5918442",
+            "issue": "missing",
+            "read_only_plan": "Check delivery queue / dead-letter log before re-dispatching."
+          },
+          {
+            "id": "W6304490",
+            "issue": "pending",
+            "read_only_plan": "Wait for terminal state or re-poll on next bounded cycle."
+          }
+        ],
+        "read_only_enforced": true,
+        "gateway_cache": "miss"
+      },
+      "handoff_to": "harness_engineer",
+      "duration_ms": 0.619,
+      "guardrail": {
+        "passed": true,
+        "violations": []
+      }
+    },
+    {
+      "step_id": 5,
+      "cycle": 1,
+      "phase": "observe",
+      "agent_id": "harness_engineer",
+      "agent_name": "Harness engineer",
+      "ts": 1798235117.713,
+      "input_refs": [
+        "W2611340",
+        "W4817420",
+        "W6304490",
+        "W5918442",
+        "W2974929",
+        "W9077205",
+        "W9549057",
+        "W8935389",
+        "W2631563",
+        "W6779827"
+      ],
+      "decision": "REPLAY_REPRODUCED",
+      "output_summary": {
+        "isolated_fixture": true,
+        "late_duplicate_caught": true,
+        "replay_status": "REVIEW",
+        "replay_review": {
+          "R1": "duplicate"
+        }
+      },
+      "handoff_to": "qa_engineer",
+      "duration_ms": 1.631,
+      "guardrail": {
+        "passed": true,
+        "violations": []
+      }
+    },
+    {
+      "step_id": 6,
+      "cycle": 1,
+      "phase": "observe",
+      "agent_id": "qa_engineer",
+      "agent_name": "QA engineer",
+      "ts": 1798235117.713,
+      "input_refs": [
+        "W2611340",
+        "W4817420",
+        "W6304490",
+        "W5918442",
+        "W2974929",
+        "W9077205",
+        "W9549057",
+        "W8935389",
+        "W2631563",
+        "W6779827"
+      ],
+      "decision": "QA_PASSED",
+      "output_summary": {
+        "passed": true,
+        "read_only_byte_identical": true,
+        "accounting_consistent": true,
+        "harness_late_duplicate_ok": true
+      },
+      "handoff_to": "evaluator",
+      "duration_ms": 0.051,
+      "guardrail": {
+        "passed": true,
+        "violations": []
+      }
+    },
+    {
+      "step_id": 7,
+      "cycle": 1,
+      "phase": "observe",
+      "agent_id": "evaluator",
+      "agent_name": "Evaluator",
+      "ts": 1798235117.713,
+      "input_refs": [
+        "W2611340",
+        "W4817420",
+        "W6304490",
+        "W5918442",
+        "W2974929",
+        "W9077205",
+        "W9549057",
+        "W8935389",
+        "W2631563",
+        "W6779827"
+      ],
+      "decision": "EVALUATED_SCORE_100",
+      "output_summary": {
+        "rubric_score": 100,
+        "verified": 16,
+        "total": 20,
+        "issues_found": 4,
+        "detection_rate": 1.0,
+        "false_positives": 0,
+        "precision": 1.0,
+        "recall": 1.0
+      },
+      "handoff_to": "review_lead",
+      "duration_ms": 0.014,
+      "guardrail": {
+        "passed": true,
+        "violations": []
+      }
+    },
+    {
+      "step_id": 8,
+      "cycle": 1,
+      "phase": "reflect",
+      "agent_id": "review_lead",
+      "agent_name": "Review lead",
+      "ts": 1798235117.713,
+      "input_refs": [
+        "W2611340",
+        "W4817420",
+        "W6304490",
+        "W5918442",
+        "W2974929",
+        "W9077205",
+        "W9549057",
+        "W8935389",
+        "W2631563",
+        "W6779827"
+      ],
+      "decision": "REFINE_NEXT_CYCLE",
+      "output_summary": {
+        "verdict": "REFINE_NEXT_CYCLE",
+        "verified": 16,
+        "total": 20,
+        "issue_counts": {
+          "duplicate": 1,
+          "conflict": 1,
+          "pending": 1,
+          "missing": 1
+        },
+        "rubric_score": 100,
+        "gateway_cache": "miss",
+        "summary": "REFINE_NEXT_CYCLE: verified=16/20"
+      },
+      "handoff_to": "business_analyst",
+      "duration_ms": 0.056,
+      "guardrail": {
+        "passed": true,
+        "violations": []
+      }
+    },
+    {
+      "step_id": 9,
+      "cycle": 2,
+      "phase": "plan",
+      "agent_id": "review_lead",
+      "agent_name": "Review lead",
+      "ts": 1798235117.713,
+      "input_refs": [
+        "W2611340",
+        "W4817420",
+        "W6304490",
+        "W5918442",
+        "W2974929",
+        "W9077205",
+        "W9549057",
+        "W8935389",
+        "W2631563",
+        "W6779827"
+      ],
+      "decision": "PLAN_VERIFICATION",
+      "output_summary": {
+        "scope_total": 20,
+        "runs": [
+          "tau-notify"
+        ],
+        "db_path": "/tmp/tmpzxxc0x5t/tau_notifications_bp.sqlite3",
+        "cycle": 2,
+        "max_cycles": 2
+      },
+      "handoff_to": "business_analyst",
+      "duration_ms": 0.006,
+      "guardrail": {
+        "passed": true,
+        "violations": []
+      }
+    },
+    {
+      "step_id": 10,
+      "cycle": 2,
+      "phase": "plan",
+      "agent_id": "business_analyst",
+      "agent_name": "Business analyst",
+      "ts": 1798235117.713,
+      "input_refs": [
+        "W2611340",
+        "W4817420",
+        "W6304490",
+        "W5918442",
+        "W2974929",
+        "W9077205",
+        "W9549057",
+        "W8935389",
+        "W2631563",
+        "W6779827"
+      ],
+      "decision": "ACCEPTANCE_CRITERIA_DEFINED",
+      "output_summary": {
+        "expected_total": 20,
+        "expected_states": {
+          "sent": 20
+        },
+        "zero_tolerance_issues": [
+          "duplicate",
+          "conflict",
+          "missing",
+          "wrong_scope",
+          "invalid",
+          "unavailable"
+        ],
+        "sample_ids": [
+          "W2611340",
+          "W4817420",
+          "W6304490",
+          "W5918442",
+          "W2974929"
+        ]
+      },
+      "handoff_to": "guardrails_reviewer",
+      "duration_ms": 0.008,
+      "guardrail": {
+        "passed": true,
+        "violations": []
+      }
+    },
+    {
+      "step_id": 11,
+      "cycle": 2,
+      "phase": "plan",
+      "agent_id": "guardrails_reviewer",
+      "agent_name": "Guardrails reviewer",
+      "ts": 1798235117.713,
+      "input_refs": [
+        "W2611340",
+        "W4817420",
+        "W6304490",
+        "W5918442",
+        "W2974929",
+        "W9077205",
+        "W9549057",
+        "W8935389",
+        "W2631563",
+        "W6779827"
+      ],
+      "decision": "GUARDRAILS_APPROVED",
+      "output_summary": {
+        "db_exists": true,
+        "read_only_mode_required": true,
+        "query_only_pragma": true,
+        "trusted_schema_off": true,
+        "manifest_nonempty": true,
+        "gateway_no_external_network": true,
+        "valid_manifest_rows": 20,
+        "schema_errors": []
+      },
+      "handoff_to": "developer",
+      "duration_ms": 0.045,
+      "guardrail": {
+        "passed": true,
+        "violations": []
+      }
+    },
+    {
+      "step_id": 12,
+      "cycle": 2,
+      "phase": "act",
+      "agent_id": "developer",
+      "agent_name": "Developer",
+      "ts": 1798235117.713,
+      "input_refs": [
+        "W2611340",
+        "W4817420",
+        "W6304490",
+        "W5918442",
+        "W2974929",
+        "W9077205",
+        "W9549057",
+        "W8935389",
+        "W2631563",
+        "W6779827"
+      ],
+      "decision": "VERIFIED_REVIEW",
+      "output_summary": {
+        "status": "REVIEW",
+        "verified": 16,
+        "total": 20,
+        "review_count": 4,
+        "remediation_plan": [
+          {
+            "id": "W2611340",
+            "issue": "duplicate",
+            "read_only_plan": "Deduplicate downstream delivery/write key before retry; do not resend."
+          },
+          {
+            "id": "W4817420",
+            "issue": "conflict",
+            "read_only_plan": "Inspect source vs outcome state mismatch; reconcile before marking complete."
+          },
+          {
+            "id": "W5918442",
+            "issue": "missing",
+            "read_only_plan": "Check delivery queue / dead-letter log before re-dispatching."
+          },
+          {
+            "id": "W6304490",
+            "issue": "pending",
+            "read_only_plan": "Wait for terminal state or re-poll on next bounded cycle."
+          }
+        ],
+        "read_only_enforced": true,
+        "gateway_cache": "hit"
+      },
+      "handoff_to": "harness_engineer",
+      "duration_ms": 0.534,
+      "guardrail": {
+        "passed": true,
+        "violations": []
+      }
+    },
+    {
+      "step_id": 13,
+      "cycle": 2,
+      "phase": "observe",
+      "agent_id": "harness_engineer",
+      "agent_name": "Harness engineer",
+      "ts": 1798235117.715,
+      "input_refs": [
+        "W2611340",
+        "W4817420",
+        "W6304490",
+        "W5918442",
+        "W2974929",
+        "W9077205",
+        "W9549057",
+        "W8935389",
+        "W2631563",
+        "W6779827"
+      ],
+      "decision": "REPLAY_REPRODUCED",
+      "output_summary": {
+        "isolated_fixture": true,
+        "late_duplicate_caught": true,
+        "replay_status": "REVIEW",
+        "replay_review": {
+          "R1": "duplicate"
+        }
+      },
+      "handoff_to": "qa_engineer",
+      "duration_ms": 1.641,
+      "guardrail": {
+        "passed": true,
+        "violations": []
+      }
+    },
+    {
+      "step_id": 14,
+      "cycle": 2,
+      "phase": "observe",
+      "agent_id": "qa_engineer",
+      "agent_name": "QA engineer",
+      "ts": 1798235117.715,
+      "input_refs": [
+        "W2611340",
+        "W4817420",
+        "W6304490",
+        "W5918442",
+        "W2974929",
+        "W9077205",
+        "W9549057",
+        "W8935389",
+        "W2631563",
+        "W6779827"
+      ],
+      "decision": "QA_PASSED",
+      "output_summary": {
+        "passed": true,
+        "read_only_byte_identical": true,
+        "accounting_consistent": true,
+        "harness_late_duplicate_ok": true
+      },
+      "handoff_to": "evaluator",
+      "duration_ms": 0.045,
+      "guardrail": {
+        "passed": true,
+        "violations": []
+      }
+    },
+    {
+      "step_id": 15,
+      "cycle": 2,
+      "phase": "observe",
+      "agent_id": "evaluator",
+      "agent_name": "Evaluator",
+      "ts": 1798235117.715,
+      "input_refs": [
+        "W2611340",
+        "W4817420",
+        "W6304490",
+        "W5918442",
+        "W2974929",
+        "W9077205",
+        "W9549057",
+        "W8935389",
+        "W2631563",
+        "W6779827"
+      ],
+      "decision": "EVALUATED_SCORE_100",
+      "output_summary": {
+        "rubric_score": 100,
+        "verified": 16,
+        "total": 20,
+        "issues_found": 4,
+        "detection_rate": 1.0,
+        "false_positives": 0,
+        "precision": 1.0,
+        "recall": 1.0
+      },
+      "handoff_to": "review_lead",
+      "duration_ms": 0.011,
+      "guardrail": {
+        "passed": true,
+        "violations": []
+      }
+    },
+    {
+      "step_id": 16,
+      "cycle": 2,
+      "phase": "reflect",
+      "agent_id": "review_lead",
+      "agent_name": "Review lead",
+      "ts": 1798235117.715,
+      "input_refs": [
+        "W2611340",
+        "W4817420",
+        "W6304490",
+        "W5918442",
+        "W2974929",
+        "W9077205",
+        "W9549057",
+        "W8935389",
+        "W2631563",
+        "W6779827"
+      ],
+      "decision": "HOLD_FOR_HUMAN_REVIEW",
+      "output_summary": {
+        "verdict": "HOLD_FOR_HUMAN_REVIEW",
+        "verified": 16,
+        "total": 20,
+        "issue_counts": {
+          "duplicate": 1,
+          "conflict": 1,
+          "pending": 1,
+          "missing": 1
+        },
+        "rubric_score": 100,
+        "gateway_cache": "miss",
+        "summary": "HOLD_FOR_HUMAN_REVIEW: verified=16/20"
+      },
+      "handoff_to": null,
+      "duration_ms": 0.045,
+      "guardrail": {
+        "passed": true,
+        "violations": []
+      }
+    }
+  ],
+  "handoffs": [
+    {
+      "cycle": 1,
+      "from": "review_lead",
+      "to": "business_analyst",
+      "decision": "PLAN_VERIFICATION",
+      "refs": [
+        "W2611340",
+        "W4817420",
+        "W6304490",
+        "W5918442",
+        "W2974929",
+        "W9077205",
+        "W9549057",
+        "W8935389",
+        "W2631563",
+        "W6779827"
+      ]
+    },
+    {
+      "cycle": 1,
+      "from": "business_analyst",
+      "to": "guardrails_reviewer",
+      "decision": "ACCEPTANCE_CRITERIA_DEFINED",
+      "refs": [
+        "W2611340",
+        "W4817420",
+        "W6304490",
+        "W5918442",
+        "W2974929",
+        "W9077205",
+        "W9549057",
+        "W8935389",
+        "W2631563",
+        "W6779827"
+      ]
+    },
+    {
+      "cycle": 1,
+      "from": "guardrails_reviewer",
+      "to": "developer",
+      "decision": "GUARDRAILS_APPROVED",
+      "refs": [
+        "W2611340",
+        "W4817420",
+        "W6304490",
+        "W5918442",
+        "W2974929",
+        "W9077205",
+        "W9549057",
+        "W8935389",
+        "W2631563",
+        "W6779827"
+      ]
+    },
+    {
+      "cycle": 1,
+      "from": "developer",
+      "to": "harness_engineer",
+      "decision": "VERIFIED_REVIEW",
+      "refs": [
+        "W2611340",
+        "W4817420",
+        "W6304490",
+        "W5918442",
+        "W2974929",
+        "W9077205",
+        "W9549057",
+        "W8935389",
+        "W2631563",
+        "W6779827"
+      ]
+    },
+    {
+      "cycle": 1,
+      "from": "harness_engineer",
+      "to": "qa_engineer",
+      "decision": "REPLAY_REPRODUCED",
+      "refs": [
+        "W2611340",
+        "W4817420",
+        "W6304490",
+        "W5918442",
+        "W2974929",
+        "W9077205",
+        "W9549057",
+        "W8935389",
+        "W2631563",
+        "W6779827"
+      ]
+    },
+    {
+      "cycle": 1,
+      "from": "qa_engineer",
+      "to": "evaluator",
+      "decision": "QA_PASSED",
+      "refs": [
+        "W2611340",
+        "W4817420",
+        "W6304490",
+        "W5918442",
+        "W2974929",
+        "W9077205",
+        "W9549057",
+        "W8935389",
+        "W2631563",
+        "W6779827"
+      ]
+    },
+    {
+      "cycle": 1,
+      "from": "evaluator",
+      "to": "review_lead",
+      "decision": "EVALUATED_SCORE_100",
+      "refs": [
+        "W2611340",
+        "W4817420",
+        "W6304490",
+        "W5918442",
+        "W2974929",
+        "W9077205",
+        "W9549057",
+        "W8935389",
+        "W2631563",
+        "W6779827"
+      ]
+    },
+    {
+      "cycle": 1,
+      "from": "review_lead",
+      "to": "business_analyst",
+      "decision": "REFINE_NEXT_CYCLE",
+      "refs": [
+        "W2611340",
+        "W4817420",
+        "W6304490",
+        "W5918442",
+        "W2974929",
+        "W9077205",
+        "W9549057",
+        "W8935389",
+        "W2631563",
+        "W6779827"
+      ]
+    },
+    {
+      "cycle": 2,
+      "from": "review_lead",
+      "to": "business_analyst",
+      "decision": "PLAN_VERIFICATION",
+      "refs": [
+        "W2611340",
+        "W4817420",
+        "W6304490",
+        "W5918442",
+        "W2974929",
+        "W9077205",
+        "W9549057",
+        "W8935389",
+        "W2631563",
+        "W6779827"
+      ]
+    },
+    {
+      "cycle": 2,
+      "from": "business_analyst",
+      "to": "guardrails_reviewer",
+      "decision": "ACCEPTANCE_CRITERIA_DEFINED",
+      "refs": [
+        "W2611340",
+        "W4817420",
+        "W6304490",
+        "W5918442",
+        "W2974929",
+        "W9077205",
+        "W9549057",
+        "W8935389",
+        "W2631563",
+        "W6779827"
+      ]
+    },
+    {
+      "cycle": 2,
+      "from": "guardrails_reviewer",
+      "to": "developer",
+      "decision": "GUARDRAILS_APPROVED",
+      "refs": [
+        "W2611340",
+        "W4817420",
+        "W6304490",
+        "W5918442",
+        "W2974929",
+        "W9077205",
+        "W9549057",
+        "W8935389",
+        "W2631563",
+        "W6779827"
+      ]
+    },
+    {
+      "cycle": 2,
+      "from": "developer",
+      "to": "harness_engineer",
+      "decision": "VERIFIED_REVIEW",
+      "refs": [
+        "W2611340",
+        "W4817420",
+        "W6304490",
+        "W5918442",
+        "W2974929",
+        "W9077205",
+        "W9549057",
+        "W8935389",
+        "W2631563",
+        "W6779827"
+      ]
+    },
+    {
+      "cycle": 2,
+      "from": "harness_engineer",
+      "to": "qa_engineer",
+      "decision": "REPLAY_REPRODUCED",
+      "refs": [
+        "W2611340",
+        "W4817420",
+        "W6304490",
+        "W5918442",
+        "W2974929",
+        "W9077205",
+        "W9549057",
+        "W8935389",
+        "W2631563",
+        "W6779827"
+      ]
+    },
+    {
+      "cycle": 2,
+      "from": "qa_engineer",
+      "to": "evaluator",
+      "decision": "QA_PASSED",
+      "refs": [
+        "W2611340",
+        "W4817420",
+        "W6304490",
+        "W5918442",
+        "W2974929",
+        "W9077205",
+        "W9549057",
+        "W8935389",
+        "W2631563",
+        "W6779827"
+      ]
+    },
+    {
+      "cycle": 2,
+      "from": "evaluator",
+      "to": "review_lead",
+      "decision": "EVALUATED_SCORE_100",
+      "refs": [
+        "W2611340",
+        "W4817420",
+        "W6304490",
+        "W5918442",
+        "W2974929",
+        "W9077205",
+        "W9549057",
+        "W8935389",
+        "W2631563",
+        "W6779827"
+      ]
+    }
+  ],
+  "guardrails": {
+    "all_passed": true,
+    "checks": 16,
+    "violations": []
+  },
+  "inference_economics": {
+    "calls": 4,
+    "cache_hits": 1,
+    "cache_misses": 3,
+    "input_tokens": 87,
+    "output_tokens": 30,
+    "estimated_cost_usd": 0.0,
+    "rate_limited": 0,
+    "auth_rejected": 0,
+    "total_latency_ms": 0.082,
+    "cache_hit_rate": 0.25,
+    "avg_latency_ms": 0.021,
+    "recent_logs": [
+      {
+        "ts": 1798235117,
+        "model": "deterministic",
+        "route": "deterministic",
+        "purpose": "developer_triage",
+        "cache": "miss",
+        "input_tokens": 21,
+        "output_tokens": 11,
+        "cost_usd": 0.0,
+        "latency_ms": 0.029,
+        "status": "ok"
+      },
+      {
+        "ts": 1798235117,
+        "model": "deterministic",
+        "route": "deterministic",
+        "purpose": "review_lead_verdict",
+        "cache": "miss",
+        "input_tokens": 33,
+        "output_tokens": 9,
+        "cost_usd": 0.0,
+        "latency_ms": 0.024,
+        "status": "ok"
+      },
+      {
+        "ts": 1798235117,
+        "model": "deterministic",
+        "route": "deterministic",
+        "purpose": "developer_triage",
+        "cache": "hit",
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0.0,
+        "latency_ms": 0.01,
+        "status": "ok"
+      },
+      {
+        "ts": 1798235117,
+        "model": "deterministic",
+        "route": "deterministic",
+        "purpose": "review_lead_verdict",
+        "cache": "miss",
+        "input_tokens": 33,
+        "output_tokens": 10,
+        "cost_usd": 0.0,
+        "latency_ms": 0.019,
+        "status": "ok"
+      }
+    ]
+  },
+  "evaluation": {
+    "rubric_score": 100,
+    "verified": 16,
+    "total": 20,
+    "issues_found": 4,
+    "detection_rate": 1.0,
+    "false_positives": 0,
+    "precision": 1.0,
+    "recall": 1.0
+  },
+  "final_verdict": {
+    "status": "REVIEW",
+    "decision": "HOLD_FOR_HUMAN_REVIEW",
+    "verified": 16,
+    "total": 20,
+    "review": {
+      "W2611340": "duplicate",
+      "W4817420": "conflict",
+      "W6304490": "pending",
+      "W5918442": "missing"
+    }
+  }
+}

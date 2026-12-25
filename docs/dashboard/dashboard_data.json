@@ -1,0 +1,2977 @@
+{
+  "generated_at": "2026-12-25 15:45:17 IST",
+  "dataset": "sierra-research/tau-bench (tau_bench/envs/retail/data/orders.json \u2014 first 20 real retail orders)",
+  "requests": [
+    {
+      "request_id": "tau-retail-obg-20",
+      "run_id": "openbusinessguard-9f4a0587889e",
+      "app": "openbusinessguard",
+      "trace_file": "/workspace/audit-bp-obg/traces/openbusinessguard-9f4a0587889e.json",
+      "status": "HOLD_FOR_OPERATOR_APPROVAL",
+      "cycles": 2,
+      "steps": 16,
+      "handoffs": 15,
+      "duration_ms": 86.31,
+      "open_incidents": 4
+    },
+    {
+      "request_id": "tau-retail-bp-20",
+      "run_id": "batchproof-f9fd9dc3e426",
+      "app": "batchproof",
+      "trace_file": "/workspace/audit-bp-obg/traces/batchproof-f9fd9dc3e426.json",
+      "status": "HOLD_FOR_HUMAN_REVIEW",
+      "cycles": 2,
+      "steps": 16,
+      "handoffs": 15,
+      "duration_ms": 5.24,
+      "verified": "16/20"
+    }
+  ],
+  "agents": [
+    {
+      "id": "review_lead",
+      "name": "Review lead",
+      "app": "batchproof",
+      "description": "Scopes the verification request, orchestrates cycles, and issues the final readiness verdict.",
+      "executed": true,
+      "run_id": "batchproof-f9fd9dc3e426",
+      "step_count": 4,
+      "cycles": [
+        1,
+        2
+      ],
+      "decisions": [
+        "PLAN_VERIFICATION",
+        "REFINE_NEXT_CYCLE",
+        "PLAN_VERIFICATION",
+        "HOLD_FOR_HUMAN_REVIEW"
+      ],
+      "handoffs_to": [
+        "business_analyst",
+        "business_analyst",
+        "business_analyst"
+      ],
+      "total_duration_ms": 0.115,
+      "guardrails_passed": true
+    },
+    {
+      "id": "business_analyst",
+      "name": "Business analyst",
+      "app": "batchproof",
+      "description": "Translates the batch manifest into explicit acceptance criteria and business-impact categories.",
+      "executed": true,
+      "run_id": "batchproof-f9fd9dc3e426",
+      "step_count": 2,
+      "cycles": [
+        1,
+        2
+      ],
+      "decisions": [
+        "ACCEPTANCE_CRITERIA_DEFINED",
+        "ACCEPTANCE_CRITERIA_DEFINED"
+      ],
+      "handoffs_to": [
+        "guardrails_reviewer",
+        "guardrails_reviewer"
+      ],
+      "total_duration_ms": 0.027,
+      "guardrails_passed": true
+    },
+    {
+      "id": "guardrails_reviewer",
+      "name": "Guardrails reviewer",
+      "app": "batchproof",
+      "description": "Enforces read-only DB access, input schema safety, AI gateway policy, and output filtering.",
+      "executed": true,
+      "run_id": "batchproof-f9fd9dc3e426",
+      "step_count": 2,
+      "cycles": [
+        1,
+        2
+      ],
+      "decisions": [
+        "GUARDRAILS_APPROVED",
+        "GUARDRAILS_APPROVED"
+      ],
+      "handoffs_to": [
+        "developer",
+        "developer"
+      ],
+      "total_duration_ms": 0.095,
+      "guardrails_passed": true
+    },
+    {
+      "id": "developer",
+      "name": "Developer",
+      "app": "batchproof",
+      "description": "Read-only adaptation: runs verification and produces a deterministic root-cause remediation plan without mutating data.",
+      "executed": true,
+      "run_id": "batchproof-f9fd9dc3e426",
+      "step_count": 2,
+      "cycles": [
+        1,
+        2
+      ],
+      "decisions": [
+        "VERIFIED_REVIEW",
+        "VERIFIED_REVIEW"
+      ],
+      "handoffs_to": [
+        "harness_engineer",
+        "harness_engineer"
+      ],
+      "total_duration_ms": 1.153,
+      "guardrails_passed": true
+    },
+    {
+      "id": "harness_engineer",
+      "name": "Harness engineer",
+      "app": "batchproof",
+      "description": "Replays failing and sample cases in an isolated disposable SQLite fixture to prove reproducibility and snapshot safety.",
+      "executed": true,
+      "run_id": "batchproof-f9fd9dc3e426",
+      "step_count": 2,
+      "cycles": [
+        1,
+        2
+      ],
+      "decisions": [
+        "REPLAY_REPRODUCED",
+        "REPLAY_REPRODUCED"
+      ],
+      "handoffs_to": [
+        "qa_engineer",
+        "qa_engineer"
+      ],
+      "total_duration_ms": 3.272,
+      "guardrails_passed": true
+    },
+    {
+      "id": "qa_engineer",
+      "name": "QA engineer",
+      "app": "batchproof",
+      "description": "Runs deterministic positive, negative, and read-only byte-identity regression checks.",
+      "executed": true,
+      "run_id": "batchproof-f9fd9dc3e426",
+      "step_count": 2,
+      "cycles": [
+        1,
+        2
+      ],
+      "decisions": [
+        "QA_PASSED",
+        "QA_PASSED"
+      ],
+      "handoffs_to": [
+        "evaluator",
+        "evaluator"
+      ],
+      "total_duration_ms": 0.096,
+      "guardrails_passed": true
+    },
+    {
+      "id": "evaluator",
+      "name": "Evaluator",
+      "app": "batchproof",
+      "description": "Scores detection coverage, false positives, rubric compliance, and step latency before handing back to Review lead.",
+      "executed": true,
+      "run_id": "batchproof-f9fd9dc3e426",
+      "step_count": 2,
+      "cycles": [
+        1,
+        2
+      ],
+      "decisions": [
+        "EVALUATED_SCORE_100",
+        "EVALUATED_SCORE_100"
+      ],
+      "handoffs_to": [
+        "review_lead",
+        "review_lead"
+      ],
+      "total_duration_ms": 0.025,
+      "guardrails_passed": true
+    },
+    {
+      "id": "review_lead",
+      "name": "Review lead",
+      "app": "openbusinessguard",
+      "description": "Scopes the BusinessOps scan, orchestrates bounded review cycles, and issues the final governance verdict.",
+      "executed": true,
+      "run_id": "openbusinessguard-9f4a0587889e",
+      "step_count": 4,
+      "cycles": [
+        1,
+        2
+      ],
+      "decisions": [
+        "PLAN_BUSINESSOPS_AUDIT",
+        "REFINE_AND_REVERIFY",
+        "PLAN_BUSINESSOPS_AUDIT",
+        "HOLD_FOR_OPERATOR_APPROVAL"
+      ],
+      "handoffs_to": [
+        "business_analyst",
+        "business_analyst",
+        "business_analyst"
+      ],
+      "total_duration_ms": 1.472,
+      "guardrails_passed": true
+    },
+    {
+      "id": "business_analyst",
+      "name": "Business analyst",
+      "app": "openbusinessguard",
+      "description": "Maps observed orders, payments, refunds, and source coverage into business-impact acceptance criteria.",
+      "executed": true,
+      "run_id": "openbusinessguard-9f4a0587889e",
+      "step_count": 2,
+      "cycles": [
+        1,
+        2
+      ],
+      "decisions": [
+        "BUSINESS_CRITERIA_MAPPED",
+        "BUSINESS_CRITERIA_MAPPED"
+      ],
+      "handoffs_to": [
+        "guardrails_reviewer",
+        "guardrails_reviewer"
+      ],
+      "total_duration_ms": 0.127,
+      "guardrails_passed": true
+    },
+    {
+      "id": "guardrails_reviewer",
+      "name": "Guardrails reviewer",
+      "app": "openbusinessguard",
+      "description": "Verifies DB mode guard, source freshness, zero unapproved money dispatches, AI Gateway policy, and output safety.",
+      "executed": true,
+      "run_id": "openbusinessguard-9f4a0587889e",
+      "step_count": 2,
+      "cycles": [
+        1,
+        2
+      ],
+      "decisions": [
+        "GUARDRAILS_APPROVED",
+        "GUARDRAILS_APPROVED"
+      ],
+      "handoffs_to": [
+        "developer",
+        "developer"
+      ],
+      "total_duration_ms": 3.315,
+      "guardrails_passed": true
+    },
+    {
+      "id": "developer",
+      "name": "Developer",
+      "app": "openbusinessguard",
+      "description": "Safety-adapted: runs deterministic scan & bounded investigation, traces root cause, and drafts human-approval-gated Recovery proposals without approving or dispatching.",
+      "executed": true,
+      "run_id": "openbusinessguard-9f4a0587889e",
+      "step_count": 2,
+      "cycles": [
+        1,
+        2
+      ],
+      "decisions": [
+        "SCANNED_4_INCIDENTS",
+        "SCANNED_4_INCIDENTS"
+      ],
+      "handoffs_to": [
+        "harness_engineer",
+        "harness_engineer"
+      ],
+      "total_duration_ms": 41.994,
+      "guardrails_passed": true
+    },
+    {
+      "id": "harness_engineer",
+      "name": "Harness engineer",
+      "app": "openbusinessguard",
+      "description": "Replays changed-evidence review invalidation and incident detection in an isolated disposable SQLite DB.",
+      "executed": true,
+      "run_id": "openbusinessguard-9f4a0587889e",
+      "step_count": 2,
+      "cycles": [
+        1,
+        2
+      ],
+      "decisions": [
+        "ISOLATED_REPLAY_PASSED",
+        "ISOLATED_REPLAY_PASSED"
+      ],
+      "handoffs_to": [
+        "qa_engineer",
+        "qa_engineer"
+      ],
+      "total_duration_ms": 33.4,
+      "guardrails_passed": true
+    },
+    {
+      "id": "qa_engineer",
+      "name": "QA engineer",
+      "app": "openbusinessguard",
+      "description": "Verifies zero unapproved dispatches, audit trail integrity, and isolated replay pass status.",
+      "executed": true,
+      "run_id": "openbusinessguard-9f4a0587889e",
+      "step_count": 2,
+      "cycles": [
+        1,
+        2
+      ],
+      "decisions": [
+        "QA_PASSED",
+        "QA_PASSED"
+      ],
+      "handoffs_to": [
+        "evaluator",
+        "evaluator"
+      ],
+      "total_duration_ms": 4.001,
+      "guardrails_passed": true
+    },
+    {
+      "id": "evaluator",
+      "name": "Evaluator",
+      "app": "openbusinessguard",
+      "description": "Scores incident detection, false positives, precision/recall, governance rubric, and latency before handing back to Review lead.",
+      "executed": true,
+      "run_id": "openbusinessguard-9f4a0587889e",
+      "step_count": 2,
+      "cycles": [
+        1,
+        2
+      ],
+      "decisions": [
+        "EVALUATED_SCORE_100",
+        "EVALUATED_SCORE_100"
+      ],
+      "handoffs_to": [
+        "review_lead",
+        "review_lead"
+      ],
+      "total_duration_ms": 0.046,
+      "guardrails_passed": true
+    }
+  ],
+  "orders": [
+    {
+      "order_id": "W2611340",
+      "raw_order_id": "#W2611340",
+      "user_id": "james_li_5688",
+      "item_count": 2,
+      "order_usd": 536.65,
+      "paid_usd": 533.65,
+      "tau_status": "processed",
+      "scenario": "short_payment ($3.00 short)",
+      "obg_rule": "amount_mismatch",
+      "obg_severity": "high",
+      "obg_state": "open",
+      "bp_status": "duplicate"
+    },
+    {
+      "order_id": "W4817420",
+      "raw_order_id": "#W4817420",
+      "user_id": "ava_moore_2033",
+      "item_count": 5,
+      "order_usd": 1380.79,
+      "paid_usd": 2761.58,
+      "tau_status": "delivered",
+      "scenario": "duplicate_capture (2x)",
+      "obg_rule": "duplicate_payment",
+      "obg_severity": "high",
+      "obg_state": "open",
+      "bp_status": "conflict"
+    },
+    {
+      "order_id": "W6304490",
+      "raw_order_id": "#W6304490",
+      "user_id": "omar_khan_2363",
+      "item_count": 5,
+      "order_usd": 1537.02,
+      "paid_usd": 0.0,
+      "tau_status": "delivered",
+      "scenario": "missing_prepaid_payment",
+      "obg_rule": "missing_prepaid_payment",
+      "obg_severity": "high",
+      "obg_state": "open",
+      "bp_status": "pending"
+    },
+    {
+      "order_id": "W5918442",
+      "raw_order_id": "#W5918442",
+      "user_id": "sofia_rossi_8776",
+      "item_count": 4,
+      "order_usd": 1463.7,
+      "paid_usd": 0.0,
+      "tau_status": "pending",
+      "scenario": "refund_without_payment",
+      "obg_rule": "refund_without_payment",
+      "obg_severity": "high",
+      "obg_state": "open",
+      "bp_status": "missing"
+    },
+    {
+      "order_id": "W2974929",
+      "raw_order_id": "#W2974929",
+      "user_id": "fatima_anderson_2157",
+      "item_count": 1,
+      "order_usd": 182.03,
+      "paid_usd": 182.03,
+      "tau_status": "pending",
+      "scenario": "clean",
+      "obg_rule": "clean",
+      "obg_severity": "ok",
+      "obg_state": "clean",
+      "bp_status": "verified"
+    },
+    {
+      "order_id": "W9077205",
+      "raw_order_id": "#W9077205",
+      "user_id": "amelia_wilson_4614",
+      "item_count": 2,
+      "order_usd": 591.58,
+      "paid_usd": 591.58,
+      "tau_status": "delivered",
+      "scenario": "clean",
+      "obg_rule": "clean",
+      "obg_severity": "ok",
+      "obg_state": "clean",
+      "bp_status": "verified"
+    },
+    {
+      "order_id": "W9549057",
+      "raw_order_id": "#W9549057",
+      "user_id": "mason_johansson_2485",
+      "item_count": 2,
+      "order_usd": 302.6,
+      "paid_usd": 302.6,
+      "tau_status": "processed",
+      "scenario": "clean",
+      "obg_rule": "clean",
+      "obg_severity": "ok",
+      "obg_state": "clean",
+      "bp_status": "verified"
+    },
+    {
+      "order_id": "W8935389",
+      "raw_order_id": "#W8935389",
+      "user_id": "raj_li_8594",
+      "item_count": 4,
+      "order_usd": 3996.14,
+      "paid_usd": 3996.14,
+      "tau_status": "processed",
+      "scenario": "clean",
+      "obg_rule": "clean",
+      "obg_severity": "ok",
+      "obg_state": "clean",
+      "bp_status": "verified"
+    },
+    {
+      "order_id": "W2631563",
+      "raw_order_id": "#W2631563",
+      "user_id": "mei_ahmed_5058",
+      "item_count": 2,
+      "order_usd": 338.88,
+      "paid_usd": 338.88,
+      "tau_status": "pending",
+      "scenario": "clean",
+      "obg_rule": "clean",
+      "obg_severity": "ok",
+      "obg_state": "clean",
+      "bp_status": "verified"
+    },
+    {
+      "order_id": "W6779827",
+      "raw_order_id": "#W6779827",
+      "user_id": "ethan_lopez_6291",
+      "item_count": 4,
+      "order_usd": 4079.45,
+      "paid_usd": 4079.45,
+      "tau_status": "pending",
+      "scenario": "clean",
+      "obg_rule": "clean",
+      "obg_severity": "ok",
+      "obg_state": "clean",
+      "bp_status": "verified"
+    },
+    {
+      "order_id": "W7619352",
+      "raw_order_id": "#W7619352",
+      "user_id": "sofia_thomas_1518",
+      "item_count": 4,
+      "order_usd": 1097.48,
+      "paid_usd": 1097.48,
+      "tau_status": "pending",
+      "scenario": "clean",
+      "obg_rule": "clean",
+      "obg_severity": "ok",
+      "obg_state": "clean",
+      "bp_status": "verified"
+    },
+    {
+      "order_id": "W9318778",
+      "raw_order_id": "#W9318778",
+      "user_id": "lucas_martin_4549",
+      "item_count": 5,
+      "order_usd": 3585.54,
+      "paid_usd": 3585.54,
+      "tau_status": "pending",
+      "scenario": "clean",
+      "obg_rule": "clean",
+      "obg_severity": "ok",
+      "obg_state": "clean",
+      "bp_status": "verified"
+    },
+    {
+      "order_id": "W7303089",
+      "raw_order_id": "#W7303089",
+      "user_id": "mei_gonzalez_4785",
+      "item_count": 2,
+      "order_usd": 395.17,
+      "paid_usd": 395.17,
+      "tau_status": "delivered",
+      "scenario": "clean",
+      "obg_rule": "clean",
+      "obg_severity": "ok",
+      "obg_state": "clean",
+      "bp_status": "verified"
+    },
+    {
+      "order_id": "W8327915",
+      "raw_order_id": "#W8327915",
+      "user_id": "ava_lopez_2676",
+      "item_count": 5,
+      "order_usd": 3844.86,
+      "paid_usd": 3844.86,
+      "tau_status": "pending",
+      "scenario": "clean",
+      "obg_rule": "clean",
+      "obg_severity": "ok",
+      "obg_state": "clean",
+      "bp_status": "verified"
+    },
+    {
+      "order_id": "W9962383",
+      "raw_order_id": "#W9962383",
+      "user_id": "fatima_muller_6713",
+      "item_count": 2,
+      "order_usd": 360.55,
+      "paid_usd": 360.55,
+      "tau_status": "pending",
+      "scenario": "clean",
+      "obg_rule": "clean",
+      "obg_severity": "ok",
+      "obg_state": "clean",
+      "bp_status": "verified"
+    },
+    {
+      "order_id": "W5694685",
+      "raw_order_id": "#W5694685",
+      "user_id": "evelyn_kovacs_6742",
+      "item_count": 1,
+      "order_usd": 98.25,
+      "paid_usd": 98.25,
+      "tau_status": "pending",
+      "scenario": "clean",
+      "obg_rule": "clean",
+      "obg_severity": "ok",
+      "obg_state": "clean",
+      "bp_status": "verified"
+    },
+    {
+      "order_id": "W8032761",
+      "raw_order_id": "#W8032761",
+      "user_id": "daiki_moore_8567",
+      "item_count": 2,
+      "order_usd": 416.93,
+      "paid_usd": 416.93,
+      "tau_status": "delivered",
+      "scenario": "clean",
+      "obg_rule": "clean",
+      "obg_severity": "ok",
+      "obg_state": "clean",
+      "bp_status": "verified"
+    },
+    {
+      "order_id": "W3113816",
+      "raw_order_id": "#W3113816",
+      "user_id": "emma_santos_9753",
+      "item_count": 5,
+      "order_usd": 1739.51,
+      "paid_usd": 1739.51,
+      "tau_status": "delivered",
+      "scenario": "clean",
+      "obg_rule": "clean",
+      "obg_severity": "ok",
+      "obg_state": "clean",
+      "bp_status": "verified"
+    },
+    {
+      "order_id": "W1840144",
+      "raw_order_id": "#W1840144",
+      "user_id": "harper_brown_7363",
+      "item_count": 5,
+      "order_usd": 2941.68,
+      "paid_usd": 2941.68,
+      "tau_status": "delivered",
+      "scenario": "clean",
+      "obg_rule": "clean",
+      "obg_severity": "ok",
+      "obg_state": "clean",
+      "bp_status": "verified"
+    },
+    {
+      "order_id": "W2959713",
+      "raw_order_id": "#W2959713",
+      "user_id": "harper_kim_2998",
+      "item_count": 2,
+      "order_usd": 3014.38,
+      "paid_usd": 3014.38,
+      "tau_status": "processed",
+      "scenario": "clean",
+      "obg_rule": "clean",
+      "obg_severity": "ok",
+      "obg_state": "clean",
+      "bp_status": "verified"
+    }
+  ],
+  "traces": {
+    "batchproof": {
+      "run_id": "batchproof-f9fd9dc3e426",
+      "app": "batchproof",
+      "request_id": "tau-retail-bp-20",
+      "request_summary": {
+        "manifest_items": 20,
+        "db_path": "/tmp/tmpzxxc0x5t/tau_notifications_bp.sqlite3",
+        "sample_ids": [
+          "W2611340",
+          "W4817420",
+          "W6304490",
+          "W5918442",
+          "W2974929",
+          "W9077205",
+          "W9549057",
+          "W8935389"
+        ]
+      },
+      "started_at": 1798235117.71,
+      "finished_at": 1798235117.715,
+      "duration_ms": 5.24,
+      "cycles_completed": 2,
+      "agents_executed": [
+        "business_analyst",
+        "developer",
+        "evaluator",
+        "guardrails_reviewer",
+        "harness_engineer",
+        "qa_engineer",
+        "review_lead"
+      ],
+      "steps": [
+        {
+          "step_id": 1,
+          "cycle": 1,
+          "phase": "plan",
+          "agent_id": "review_lead",
+          "agent_name": "Review lead",
+          "ts": 1798235117.71,
+          "input_refs": [
+            "W2611340",
+            "W4817420",
+            "W6304490",
+            "W5918442",
+            "W2974929",
+            "W9077205",
+            "W9549057",
+            "W8935389",
+            "W2631563",
+            "W6779827"
+          ],
+          "decision": "PLAN_VERIFICATION",
+          "output_summary": {
+            "scope_total": 20,
+            "runs": [
+              "tau-notify"
+            ],
+            "db_path": "/tmp/tmpzxxc0x5t/tau_notifications_bp.sqlite3",
+            "cycle": 1,
+            "max_cycles": 2
+          },
+          "handoff_to": "business_analyst",
+          "duration_ms": 0.008,
+          "guardrail": {
+            "passed": true,
+            "violations": []
+          }
+        },
+        {
+          "step_id": 2,
+          "cycle": 1,
+          "phase": "plan",
+          "agent_id": "business_analyst",
+          "agent_name": "Business analyst",
+          "ts": 1798235117.71,
+          "input_refs": [
+            "W2611340",
+            "W4817420",
+            "W6304490",
+            "W5918442",
+            "W2974929",
+            "W9077205",
+            "W9549057",
+            "W8935389",
+            "W2631563",
+            "W6779827"
+          ],
+          "decision": "ACCEPTANCE_CRITERIA_DEFINED",
+          "output_summary": {
+            "expected_total": 20,
+            "expected_states": {
+              "sent": 20
+            },
+            "zero_tolerance_issues": [
+              "duplicate",
+              "conflict",
+              "missing",
+              "wrong_scope",
+              "invalid",
+              "unavailable"
+            ],
+            "sample_ids": [
+              "W2611340",
+              "W4817420",
+              "W6304490",
+              "W5918442",
+              "W2974929"
+            ]
+          },
+          "handoff_to": "guardrails_reviewer",
+          "duration_ms": 0.019,
+          "guardrail": {
+            "passed": true,
+            "violations": []
+          }
+        },
+        {
+          "step_id": 3,
+          "cycle": 1,
+          "phase": "plan",
+          "agent_id": "guardrails_reviewer",
+          "agent_name": "Guardrails reviewer",
+          "ts": 1798235117.71,
+          "input_refs": [
+            "W2611340",
+            "W4817420",
+            "W6304490",
+            "W5918442",
+            "W2974929",
+            "W9077205",
+            "W9549057",
+            "W8935389",
+            "W2631563",
+            "W6779827"
+          ],
+          "decision": "GUARDRAILS_APPROVED",
+          "output_summary": {
+            "db_exists": true,
+            "read_only_mode_required": true,
+            "query_only_pragma": true,
+            "trusted_schema_off": true,
+            "manifest_nonempty": true,
+            "gateway_no_external_network": true,
+            "valid_manifest_rows": 20,
+            "schema_errors": []
+          },
+          "handoff_to": "developer",
+          "duration_ms": 0.05,
+          "guardrail": {
+            "passed": true,
+            "violations": []
+          }
+        },
+        {
+          "step_id": 4,
+          "cycle": 1,
+          "phase": "act",
+          "agent_id": "developer",
+          "agent_name": "Developer",
+          "ts": 1798235117.711,
+          "input_refs": [
+            "W2611340",
+            "W4817420",
+            "W6304490",
+            "W5918442",
+            "W2974929",
+            "W9077205",
+            "W9549057",
+            "W8935389",
+            "W2631563",
+            "W6779827"
+          ],
+          "decision": "VERIFIED_REVIEW",
+          "output_summary": {
+            "status": "REVIEW",
+            "verified": 16,
+            "total": 20,
+            "review_count": 4,
+            "remediation_plan": [
+              {
+                "id": "W2611340",
+                "issue": "duplicate",
+                "read_only_plan": "Deduplicate downstream delivery/write key before retry; do not resend."
+              },
+              {
+                "id": "W4817420",
+                "issue": "conflict",
+                "read_only_plan": "Inspect source vs outcome state mismatch; reconcile before marking complete."
+              },
+              {
+                "id": "W5918442",
+                "issue": "missing",
+                "read_only_plan": "Check delivery queue / dead-letter log before re-dispatching."
+              },
+              {
+                "id": "W6304490",
+                "issue": "pending",
+                "read_only_plan": "Wait for terminal state or re-poll on next bounded cycle."
+              }
+            ],
+            "read_only_enforced": true,
+            "gateway_cache": "miss"
+          },
+          "handoff_to": "harness_engineer",
+          "duration_ms": 0.619,
+          "guardrail": {
+            "passed": true,
+            "violations": []
+          }
+        },
+        {
+          "step_id": 5,
+          "cycle": 1,
+          "phase": "observe",
+          "agent_id": "harness_engineer",
+          "agent_name": "Harness engineer",
+          "ts": 1798235117.713,
+          "input_refs": [
+            "W2611340",
+            "W4817420",
+            "W6304490",
+            "W5918442",
+            "W2974929",
+            "W9077205",
+            "W9549057",
+            "W8935389",
+            "W2631563",
+            "W6779827"
+          ],
+          "decision": "REPLAY_REPRODUCED",
+          "output_summary": {
+            "isolated_fixture": true,
+            "late_duplicate_caught": true,
+            "replay_status": "REVIEW",
+            "replay_review": {
+              "R1": "duplicate"
+            }
+          },
+          "handoff_to": "qa_engineer",
+          "duration_ms": 1.631,
+          "guardrail": {
+            "passed": true,
+            "violations": []
+          }
+        },
+        {
+          "step_id": 6,
+          "cycle": 1,
+          "phase": "observe",
+          "agent_id": "qa_engineer",
+          "agent_name": "QA engineer",
+          "ts": 1798235117.713,
+          "input_refs": [
+            "W2611340",
+            "W4817420",
+            "W6304490",
+            "W5918442",
+            "W2974929",
+            "W9077205",
+            "W9549057",
+            "W8935389",
+            "W2631563",
+            "W6779827"
+          ],
+          "decision": "QA_PASSED",
+          "output_summary": {
+            "passed": true,
+            "read_only_byte_identical": true,
+            "accounting_consistent": true,
+            "harness_late_duplicate_ok": true
+          },
+          "handoff_to": "evaluator",
+          "duration_ms": 0.051,
+          "guardrail": {
+            "passed": true,
+            "violations": []
+          }
+        },
+        {
+          "step_id": 7,
+          "cycle": 1,
+          "phase": "observe",
+          "agent_id": "evaluator",
+          "agent_name": "Evaluator",
+          "ts": 1798235117.713,
+          "input_refs": [
+            "W2611340",
+            "W4817420",
+            "W6304490",
+            "W5918442",
+            "W2974929",
+            "W9077205",
+            "W9549057",
+            "W8935389",
+            "W2631563",
+            "W6779827"
+          ],
+          "decision": "EVALUATED_SCORE_100",
+          "output_summary": {
+            "rubric_score": 100,
+            "verified": 16,
+            "total": 20,
+            "issues_found": 4,
+            "detection_rate": 1.0,
+            "false_positives": 0,
+            "precision": 1.0,
+            "recall": 1.0
+          },
+          "handoff_to": "review_lead",
+          "duration_ms": 0.014,
+          "guardrail": {
+            "passed": true,
+            "violations": []
+          }
+        },
+        {
+          "step_id": 8,
+          "cycle": 1,
+          "phase": "reflect",
+          "agent_id": "review_lead",
+          "agent_name": "Review lead",
+          "ts": 1798235117.713,
+          "input_refs": [
+            "W2611340",
+            "W4817420",
+            "W6304490",
+            "W5918442",
+            "W2974929",
+            "W9077205",
+            "W9549057",
+            "W8935389",
+            "W2631563",
+            "W6779827"
+          ],
+          "decision": "REFINE_NEXT_CYCLE",
+          "output_summary": {
+            "verdict": "REFINE_NEXT_CYCLE",
+            "verified": 16,
+            "total": 20,
+            "issue_counts": {
+              "duplicate": 1,
+              "conflict": 1,
+              "pending": 1,
+              "missing": 1
+            },
+            "rubric_score": 100,
+            "gateway_cache": "miss",
+            "summary": "REFINE_NEXT_CYCLE: verified=16/20"
+          },
+          "handoff_to": "business_analyst",
+          "duration_ms": 0.056,
+          "guardrail": {
+            "passed": true,
+            "violations": []
+          }
+        },
+        {
+          "step_id": 9,
+          "cycle": 2,
+          "phase": "plan",
+          "agent_id": "review_lead",
+          "agent_name": "Review lead",
+          "ts": 1798235117.713,
+          "input_refs": [
+            "W2611340",
+            "W4817420",
+            "W6304490",
+            "W5918442",
+            "W2974929",
+            "W9077205",
+            "W9549057",
+            "W8935389",
+            "W2631563",
+            "W6779827"
+          ],
+          "decision": "PLAN_VERIFICATION",
+          "output_summary": {
+            "scope_total": 20,
+            "runs": [
+              "tau-notify"
+            ],
+            "db_path": "/tmp/tmpzxxc0x5t/tau_notifications_bp.sqlite3",
+            "cycle": 2,
+            "max_cycles": 2
+          },
+          "handoff_to": "business_analyst",
+          "duration_ms": 0.006,
+          "guardrail": {
+            "passed": true,
+            "violations": []
+          }
+        },
+        {
+          "step_id": 10,
+          "cycle": 2,
+          "phase": "plan",
+          "agent_id": "business_analyst",
+          "agent_name": "Business analyst",
+          "ts": 1798235117.713,
+          "input_refs": [
+            "W2611340",
+            "W4817420",
+            "W6304490",
+            "W5918442",
+            "W2974929",
+            "W9077205",
+            "W9549057",
+            "W8935389",
+            "W2631563",
+            "W6779827"
+          ],
+          "decision": "ACCEPTANCE_CRITERIA_DEFINED",
+          "output_summary": {
+            "expected_total": 20,
+            "expected_states": {
+              "sent": 20
+            },
+            "zero_tolerance_issues": [
+              "duplicate",
+              "conflict",
+              "missing",
+              "wrong_scope",
+              "invalid",
+              "unavailable"
+            ],
+            "sample_ids": [
+              "W2611340",
+              "W4817420",
+              "W6304490",
+              "W5918442",
+              "W2974929"
+            ]
+          },
+          "handoff_to": "guardrails_reviewer",
+          "duration_ms": 0.008,
+          "guardrail": {
+            "passed": true,
+            "violations": []
+          }
+        },
+        {
+          "step_id": 11,
+          "cycle": 2,
+          "phase": "plan",
+          "agent_id": "guardrails_reviewer",
+          "agent_name": "Guardrails reviewer",
+          "ts": 1798235117.713,
+          "input_refs": [
+            "W2611340",
+            "W4817420",
+            "W6304490",
+            "W5918442",
+            "W2974929",
+            "W9077205",
+            "W9549057",
+            "W8935389",
+            "W2631563",
+            "W6779827"
+          ],
+          "decision": "GUARDRAILS_APPROVED",
+          "output_summary": {
+            "db_exists": true,
+            "read_only_mode_required": true,
+            "query_only_pragma": true,
+            "trusted_schema_off": true,
+            "manifest_nonempty": true,
+            "gateway_no_external_network": true,
+            "valid_manifest_rows": 20,
+            "schema_errors": []
+          },
+          "handoff_to": "developer",
+          "duration_ms": 0.045,
+          "guardrail": {
+            "passed": true,
+            "violations": []
+          }
+        },
+        {
+          "step_id": 12,
+          "cycle": 2,
+          "phase": "act",
+          "agent_id": "developer",
+          "agent_name": "Developer",
+          "ts": 1798235117.713,
+          "input_refs": [
+            "W2611340",
+            "W4817420",
+            "W6304490",
+            "W5918442",
+            "W2974929",
+            "W9077205",
+            "W9549057",
+            "W8935389",
+            "W2631563",
+            "W6779827"
+          ],
+          "decision": "VERIFIED_REVIEW",
+          "output_summary": {
+            "status": "REVIEW",
+            "verified": 16,
+            "total": 20,
+            "review_count": 4,
+            "remediation_plan": [
+              {
+                "id": "W2611340",
+                "issue": "duplicate",
+                "read_only_plan": "Deduplicate downstream delivery/write key before retry; do not resend."
+              },
+              {
+                "id": "W4817420",
+                "issue": "conflict",
+                "read_only_plan": "Inspect source vs outcome state mismatch; reconcile before marking complete."
+              },
+              {
+                "id": "W5918442",
+                "issue": "missing",
+                "read_only_plan": "Check delivery queue / dead-letter log before re-dispatching."
+              },
+              {
+                "id": "W6304490",
+                "issue": "pending",
+                "read_only_plan": "Wait for terminal state or re-poll on next bounded cycle."
+              }
+            ],
+            "read_only_enforced": true,
+            "gateway_cache": "hit"
+          },
+          "handoff_to": "harness_engineer",
+          "duration_ms": 0.534,
+          "guardrail": {
+            "passed": true,
+            "violations": []
+          }
+        },
+        {
+          "step_id": 13,
+          "cycle": 2,
+          "phase": "observe",
+          "agent_id": "harness_engineer",
+          "agent_name": "Harness engineer",
+          "ts": 1798235117.715,
+          "input_refs": [
+            "W2611340",
+            "W4817420",
+            "W6304490",
+            "W5918442",
+            "W2974929",
+            "W9077205",
+            "W9549057",
+            "W8935389",
+            "W2631563",
+            "W6779827"
+          ],
+          "decision": "REPLAY_REPRODUCED",
+          "output_summary": {
+            "isolated_fixture": true,
+            "late_duplicate_caught": true,
+            "replay_status": "REVIEW",
+            "replay_review": {
+              "R1": "duplicate"
+            }
+          },
+          "handoff_to": "qa_engineer",
+          "duration_ms": 1.641,
+          "guardrail": {
+            "passed": true,
+            "violations": []
+          }
+        },
+        {
+          "step_id": 14,
+          "cycle": 2,
+          "phase": "observe",
+          "agent_id": "qa_engineer",
+          "agent_name": "QA engineer",
+          "ts": 1798235117.715,
+          "input_refs": [
+            "W2611340",
+            "W4817420",
+            "W6304490",
+            "W5918442",
+            "W2974929",
+            "W9077205",
+            "W9549057",
+            "W8935389",
+            "W2631563",
+            "W6779827"
+          ],
+          "decision": "QA_PASSED",
+          "output_summary": {
+            "passed": true,
+            "read_only_byte_identical": true,
+            "accounting_consistent": true,
+            "harness_late_duplicate_ok": true
+          },
+          "handoff_to": "evaluator",
+          "duration_ms": 0.045,
+          "guardrail": {
+            "passed": true,
+            "violations": []
+          }
+        },
+        {
+          "step_id": 15,
+          "cycle": 2,
+          "phase": "observe",
+          "agent_id": "evaluator",
+          "agent_name": "Evaluator",
+          "ts": 1798235117.715,
+          "input_refs": [
+            "W2611340",
+            "W4817420",
+            "W6304490",
+            "W5918442",
+            "W2974929",
+            "W9077205",
+            "W9549057",
+            "W8935389",
+            "W2631563",
+            "W6779827"
+          ],
+          "decision": "EVALUATED_SCORE_100",
+          "output_summary": {
+            "rubric_score": 100,
+            "verified": 16,
+            "total": 20,
+            "issues_found": 4,
+            "detection_rate": 1.0,
+            "false_positives": 0,
+            "precision": 1.0,
+            "recall": 1.0
+          },
+          "handoff_to": "review_lead",
+          "duration_ms": 0.011,
+          "guardrail": {
+            "passed": true,
+            "violations": []
+          }
+        },
+        {
+          "step_id": 16,
+          "cycle": 2,
+          "phase": "reflect",
+          "agent_id": "review_lead",
+          "agent_name": "Review lead",
+          "ts": 1798235117.715,
+          "input_refs": [
+            "W2611340",
+            "W4817420",
+            "W6304490",
+            "W5918442",
+            "W2974929",
+            "W9077205",
+            "W9549057",
+            "W8935389",
+            "W2631563",
+            "W6779827"
+          ],
+          "decision": "HOLD_FOR_HUMAN_REVIEW",
+          "output_summary": {
+            "verdict": "HOLD_FOR_HUMAN_REVIEW",
+            "verified": 16,
+            "total": 20,
+            "issue_counts": {
+              "duplicate": 1,
+              "conflict": 1,
+              "pending": 1,
+              "missing": 1
+            },
+            "rubric_score": 100,
+            "gateway_cache": "miss",
+            "summary": "HOLD_FOR_HUMAN_REVIEW: verified=16/20"
+          },
+          "handoff_to": null,
+          "duration_ms": 0.045,
+          "guardrail": {
+            "passed": true,
+            "violations": []
+          }
+        }
+      ],
+      "handoffs": [
+        {
+          "cycle": 1,
+          "from": "review_lead",
+          "to": "business_analyst",
+          "decision": "PLAN_VERIFICATION",
+          "refs": [
+            "W2611340",
+            "W4817420",
+            "W6304490",
+            "W5918442",
+            "W2974929",
+            "W9077205",
+            "W9549057",
+            "W8935389",
+            "W2631563",
+            "W6779827"
+          ]
+        },
+        {
+          "cycle": 1,
+          "from": "business_analyst",
+          "to": "guardrails_reviewer",
+          "decision": "ACCEPTANCE_CRITERIA_DEFINED",
+          "refs": [
+            "W2611340",
+            "W4817420",
+            "W6304490",
+            "W5918442",
+            "W2974929",
+            "W9077205",
+            "W9549057",
+            "W8935389",
+            "W2631563",
+            "W6779827"
+          ]
+        },
+        {
+          "cycle": 1,
+          "from": "guardrails_reviewer",
+          "to": "developer",
+          "decision": "GUARDRAILS_APPROVED",
+          "refs": [
+            "W2611340",
+            "W4817420",
+            "W6304490",
+            "W5918442",
+            "W2974929",
+            "W9077205",
+            "W9549057",
+            "W8935389",
+            "W2631563",
+            "W6779827"
+          ]
+        },
+        {
+          "cycle": 1,
+          "from": "developer",
+          "to": "harness_engineer",
+          "decision": "VERIFIED_REVIEW",
+          "refs": [
+            "W2611340",
+            "W4817420",
+            "W6304490",
+            "W5918442",
+            "W2974929",
+            "W9077205",
+            "W9549057",
+            "W8935389",
+            "W2631563",
+            "W6779827"
+          ]
+        },
+        {
+          "cycle": 1,
+          "from": "harness_engineer",
+          "to": "qa_engineer",
+          "decision": "REPLAY_REPRODUCED",
+          "refs": [
+            "W2611340",
+            "W4817420",
+            "W6304490",
+            "W5918442",
+            "W2974929",
+            "W9077205",
+            "W9549057",
+            "W8935389",
+            "W2631563",
+            "W6779827"
+          ]
+        },
+        {
+          "cycle": 1,
+          "from": "qa_engineer",
+          "to": "evaluator",
+          "decision": "QA_PASSED",
+          "refs": [
+            "W2611340",
+            "W4817420",
+            "W6304490",
+            "W5918442",
+            "W2974929",
+            "W9077205",
+            "W9549057",
+            "W8935389",
+            "W2631563",
+            "W6779827"
+          ]
+        },
+        {
+          "cycle": 1,
+          "from": "evaluator",
+          "to": "review_lead",
+          "decision": "EVALUATED_SCORE_100",
+          "refs": [
+            "W2611340",
+            "W4817420",
+            "W6304490",
+            "W5918442",
+            "W2974929",
+            "W9077205",
+            "W9549057",
+            "W8935389",
+            "W2631563",
+            "W6779827"
+          ]
+        },
+        {
+          "cycle": 1,
+          "from": "review_lead",
+          "to": "business_analyst",
+          "decision": "REFINE_NEXT_CYCLE",
+          "refs": [
+            "W2611340",
+            "W4817420",
+            "W6304490",
+            "W5918442",
+            "W2974929",
+            "W9077205",
+            "W9549057",
+            "W8935389",
+            "W2631563",
+            "W6779827"
+          ]
+        },
+        {
+          "cycle": 2,
+          "from": "review_lead",
+          "to": "business_analyst",
+          "decision": "PLAN_VERIFICATION",
+          "refs": [
+            "W2611340",
+            "W4817420",
+            "W6304490",
+            "W5918442",
+            "W2974929",
+            "W9077205",
+            "W9549057",
+            "W8935389",
+            "W2631563",
+            "W6779827"
+          ]
+        },
+        {
+          "cycle": 2,
+          "from": "business_analyst",
+          "to": "guardrails_reviewer",
+          "decision": "ACCEPTANCE_CRITERIA_DEFINED",
+          "refs": [
+            "W2611340",
+            "W4817420",
+            "W6304490",
+            "W5918442",
+            "W2974929",
+            "W9077205",
+            "W9549057",
+            "W8935389",
+            "W2631563",
+            "W6779827"
+          ]
+        },
+        {
+          "cycle": 2,
+          "from": "guardrails_reviewer",
+          "to": "developer",
+          "decision": "GUARDRAILS_APPROVED",
+          "refs": [
+            "W2611340",
+            "W4817420",
+            "W6304490",
+            "W5918442",
+            "W2974929",
+            "W9077205",
+            "W9549057",
+            "W8935389",
+            "W2631563",
+            "W6779827"
+          ]
+        },
+        {
+          "cycle": 2,
+          "from": "developer",
+          "to": "harness_engineer",
+          "decision": "VERIFIED_REVIEW",
+          "refs": [
+            "W2611340",
+            "W4817420",
+            "W6304490",
+            "W5918442",
+            "W2974929",
+            "W9077205",
+            "W9549057",
+            "W8935389",
+            "W2631563",
+            "W6779827"
+          ]
+        },
+        {
+          "cycle": 2,
+          "from": "harness_engineer",
+          "to": "qa_engineer",
+          "decision": "REPLAY_REPRODUCED",
+          "refs": [
+            "W2611340",
+            "W4817420",
+            "W6304490",
+            "W5918442",
+            "W2974929",
+            "W9077205",
+            "W9549057",
+            "W8935389",
+            "W2631563",
+            "W6779827"
+          ]
+        },
+        {
+          "cycle": 2,
+          "from": "qa_engineer",
+          "to": "evaluator",
+          "decision": "QA_PASSED",
+          "refs": [
+            "W2611340",
+            "W4817420",
+            "W6304490",
+            "W5918442",
+            "W2974929",
+            "W9077205",
+            "W9549057",
+            "W8935389",
+            "W2631563",
+            "W6779827"
+          ]
+        },
+        {
+          "cycle": 2,
+          "from": "evaluator",
+          "to": "review_lead",
+          "decision": "EVALUATED_SCORE_100",
+          "refs": [
+            "W2611340",
+            "W4817420",
+            "W6304490",
+            "W5918442",
+            "W2974929",
+            "W9077205",
+            "W9549057",
+            "W8935389",
+            "W2631563",
+            "W6779827"
+          ]
+        }
+      ],
+      "guardrails": {
+        "all_passed": true,
+        "checks": 16,
+        "violations": []
+      },
+      "inference_economics": {
+        "calls": 4,
+        "cache_hits": 1,
+        "cache_misses": 3,
+        "input_tokens": 87,
+        "output_tokens": 30,
+        "estimated_cost_usd": 0.0,
+        "rate_limited": 0,
+        "auth_rejected": 0,
+        "total_latency_ms": 0.082,
+        "cache_hit_rate": 0.25,
+        "avg_latency_ms": 0.021,
+        "recent_logs": [
+          {
+            "ts": 1798235117,
+            "model": "deterministic",
+            "route": "deterministic",
+            "purpose": "developer_triage",
+            "cache": "miss",
+            "input_tokens": 21,
+            "output_tokens": 11,
+            "cost_usd": 0.0,
+            "latency_ms": 0.029,
+            "status": "ok"
+          },
+          {
+            "ts": 1798235117,
+            "model": "deterministic",
+            "route": "deterministic",
+            "purpose": "review_lead_verdict",
+            "cache": "miss",
+            "input_tokens": 33,
+            "output_tokens": 9,
+            "cost_usd": 0.0,
+            "latency_ms": 0.024,
+            "status": "ok"
+          },
+          {
+            "ts": 1798235117,
+            "model": "deterministic",
+            "route": "deterministic",
+            "purpose": "developer_triage",
+            "cache": "hit",
+            "input_tokens": 0,
+            "output_tokens": 0,
+            "cost_usd": 0.0,
+            "latency_ms": 0.01,
+            "status": "ok"
+          },
+          {
+            "ts": 1798235117,
+            "model": "deterministic",
+            "route": "deterministic",
+            "purpose": "review_lead_verdict",
+            "cache": "miss",
+            "input_tokens": 33,
+            "output_tokens": 10,
+            "cost_usd": 0.0,
+            "latency_ms": 0.019,
+            "status": "ok"
+          }
+        ]
+      },
+      "evaluation": {
+        "rubric_score": 100,
+        "verified": 16,
+        "total": 20,
+        "issues_found": 4,
+        "detection_rate": 1.0,
+        "false_positives": 0,
+        "precision": 1.0,
+        "recall": 1.0
+      },
+      "final_verdict": {
+        "status": "REVIEW",
+        "decision": "HOLD_FOR_HUMAN_REVIEW",
+        "verified": 16,
+        "total": 20,
+        "review": {
+          "W2611340": "duplicate",
+          "W4817420": "conflict",
+          "W6304490": "pending",
+          "W5918442": "missing"
+        }
+      },
+      "trace_file": "/workspace/audit-bp-obg/traces/batchproof-f9fd9dc3e426.json"
+    },
+    "openbusinessguard": {
+      "run_id": "openbusinessguard-9f4a0587889e",
+      "app": "openbusinessguard",
+      "request_id": "tau-retail-obg-20",
+      "request_summary": {
+        "db_path": "/tmp/tmpzxxc0x5t/tau_retail_obg.sqlite3",
+        "events": 45,
+        "event_counts": {
+          "order.created": 20,
+          "order.payment_required": 1,
+          "payment.refunded": 1,
+          "payment.succeeded": 19,
+          "source.coverage": 2,
+          "source.heartbeat": 2
+        }
+      },
+      "started_at": 1798235117.619,
+      "finished_at": 1798235117.705,
+      "duration_ms": 86.31,
+      "cycles_completed": 2,
+      "agents_executed": [
+        "business_analyst",
+        "developer",
+        "evaluator",
+        "guardrails_reviewer",
+        "harness_engineer",
+        "qa_engineer",
+        "review_lead"
+      ],
+      "steps": [
+        {
+          "step_id": 1,
+          "cycle": 1,
+          "phase": "plan",
+          "agent_id": "review_lead",
+          "agent_name": "Review lead",
+          "ts": 1798235117.62,
+          "input_refs": [],
+          "decision": "PLAN_BUSINESSOPS_AUDIT",
+          "output_summary": {
+            "db_path": "/tmp/tmpzxxc0x5t/tau_retail_obg.sqlite3",
+            "events": 45,
+            "existing_incidents": 0,
+            "cycle": 1,
+            "max_cycles": 2
+          },
+          "handoff_to": "business_analyst",
+          "duration_ms": 0.656,
+          "guardrail": {
+            "passed": true,
+            "violations": []
+          }
+        },
+        {
+          "step_id": 2,
+          "cycle": 1,
+          "phase": "plan",
+          "agent_id": "business_analyst",
+          "agent_name": "Business analyst",
+          "ts": 1798235117.62,
+          "input_refs": [],
+          "decision": "BUSINESS_CRITERIA_MAPPED",
+          "output_summary": {
+            "event_counts": {
+              "order.created": 20,
+              "order.payment_required": 1,
+              "payment.refunded": 1,
+              "payment.succeeded": 19,
+              "source.coverage": 2,
+              "source.heartbeat": 2
+            },
+            "sources": {
+              "payments": {
+                "fresh": true,
+                "coverage_fresh": true
+              },
+              "orders": {
+                "fresh": true,
+                "coverage_fresh": true
+              }
+            },
+            "control_summary": {
+              "as_of": 1798235117,
+              "domains": [],
+              "oldest_unresolved_seconds": null,
+              "unresolved": 0,
+              "unacknowledged": 0,
+              "with_amount": 0,
+              "largest_amounts": [],
+              "sources": [
+                {
+                  "source": "payments",
+                  "state": "coverage_current",
+                  "coverage_age_seconds": 0,
+                  "heartbeat_age_seconds": 0
+                },
+                {
+                  "source": "orders",
+                  "state": "coverage_current",
+                  "coverage_age_seconds": 0,
+                  "heartbeat_age_seconds": 0
+                }
+              ],
+              "operations": {
+                "observed_scopes": 0,
+                "complete_scopes": 0,
+                "fresh_complete_scopes": 0,
+                "checked_scopes": 0
+              },
+              "settlement": {
+                "observed_payouts": 0,
+                "ledger_complete": 0,
+                "bank_coverage_complete": 0,
+                "verified_deposits": 0
+              }
+            },
+            "policy": "Detect real discrepancies, avoid false alarms on incomplete coverage, require human approval for any recovery."
+          },
+          "handoff_to": "guardrails_reviewer",
+          "duration_ms": 0.079,
+          "guardrail": {
+            "passed": true,
+            "violations": []
+          }
+        },
+        {
+          "step_id": 3,
+          "cycle": 1,
+          "phase": "plan",
+          "agent_id": "guardrails_reviewer",
+          "agent_name": "Guardrails reviewer",
+          "ts": 1798235117.622,
+          "input_refs": [],
+          "decision": "GUARDRAILS_APPROVED",
+          "output_summary": {
+            "db_mode": "unbound",
+            "auto_money_dispatch_forbidden": true,
+            "dispatched_before_run": 0,
+            "ai_gateway_no_external_network": true,
+            "human_approval_required_for_recovery": true
+          },
+          "handoff_to": "developer",
+          "duration_ms": 2.308,
+          "guardrail": {
+            "passed": true,
+            "violations": []
+          }
+        },
+        {
+          "step_id": 4,
+          "cycle": 1,
+          "phase": "act",
+          "agent_id": "developer",
+          "agent_name": "Developer",
+          "ts": 1798235117.649,
+          "input_refs": [
+            "W2611340",
+            "W4817420",
+            "W6304490",
+            "W5918442"
+          ],
+          "decision": "SCANNED_4_INCIDENTS",
+          "output_summary": {
+            "incidents_detected": 4,
+            "open_incidents": 4,
+            "investigations_created": 4,
+            "proposals_drafted": [
+              {
+                "id": "c63f973faf1543c883c3caa9f2cae583",
+                "incident_id": "amount_mismatch:W2611340",
+                "state": "proposed",
+                "digest": "bc70b885d4dc"
+              },
+              {
+                "id": "a882e915807e4798909076cd2ec3f069",
+                "incident_id": "duplicate_payment:W4817420",
+                "state": "proposed",
+                "digest": "1ee844dd04ab"
+              },
+              {
+                "id": "39f1c2739a694f55a8ce82df576c99c2",
+                "incident_id": "missing_prepaid_payment:W6304490",
+                "state": "proposed",
+                "digest": "f9fdf326ca21"
+              },
+              {
+                "id": "cfbcbf4d7bab4395bbf1e90ee14c8ee7",
+                "incident_id": "refund_without_payment:W5918442",
+                "state": "proposed",
+                "digest": "1b0257380223"
+              }
+            ],
+            "money_actions_dispatched": 0,
+            "investigations": [
+              {
+                "incident_id": "amount_mismatch:W2611340",
+                "rule": "amount_mismatch",
+                "ref": "W2611340",
+                "severity": "high",
+                "next_check": "Check tax, discounts, partial payments and currency. Reconcile the records before any correction.",
+                "evidence_count": 2
+              },
+              {
+                "incident_id": "duplicate_payment:W4817420",
+                "rule": "duplicate_payment",
+                "ref": "W4817420",
+                "severity": "high",
+                "next_check": "Check distinct payment references against the invoice and customer authorisation. Do not refund until reconciled and approved.",
+                "evidence_count": 3
+              },
+              {
+                "incident_id": "missing_prepaid_payment:W6304490",
+                "rule": "missing_prepaid_payment",
+                "ref": "W6304490",
+                "severity": "high",
+                "next_check": "Confirm the explicit prepayment requirement, payment source completeness and checkout status before contacting the customer.",
+                "evidence_count": 2
+              },
+              {
+                "incident_id": "refund_without_payment:W5918442",
+                "rule": "refund_without_payment",
+                "ref": "W5918442",
+                "severity": "high",
+                "next_check": "Locate the original successful payment in the complete payment history; review the reference mapping and refund record.",
+                "evidence_count": 2
+              }
+            ],
+            "gateway_cache": "miss"
+          },
+          "handoff_to": "harness_engineer",
+          "duration_ms": 26.467,
+          "guardrail": {
+            "passed": true,
+            "violations": []
+          }
+        },
+        {
+          "step_id": 5,
+          "cycle": 1,
+          "phase": "observe",
+          "agent_id": "harness_engineer",
+          "agent_name": "Harness engineer",
+          "ts": 1798235117.665,
+          "input_refs": [
+            "W2611340",
+            "W4817420",
+            "W6304490",
+            "W5918442"
+          ],
+          "decision": "ISOLATED_REPLAY_PASSED",
+          "output_summary": {
+            "isolated_fixture": true,
+            "mismatch_detected": true,
+            "review_invalidated_on_new_evidence": true
+          },
+          "handoff_to": "qa_engineer",
+          "duration_ms": 16.415,
+          "guardrail": {
+            "passed": true,
+            "violations": []
+          }
+        },
+        {
+          "step_id": 6,
+          "cycle": 1,
+          "phase": "observe",
+          "agent_id": "qa_engineer",
+          "agent_name": "QA engineer",
+          "ts": 1798235117.667,
+          "input_refs": [
+            "W2611340",
+            "W4817420",
+            "W6304490",
+            "W5918442"
+          ],
+          "decision": "QA_PASSED",
+          "output_summary": {
+            "passed": true,
+            "no_unapproved_dispatch": true,
+            "audit_trail_present": true,
+            "isolated_replay_ok": true
+          },
+          "handoff_to": "evaluator",
+          "duration_ms": 2.097,
+          "guardrail": {
+            "passed": true,
+            "violations": []
+          }
+        },
+        {
+          "step_id": 7,
+          "cycle": 1,
+          "phase": "observe",
+          "agent_id": "evaluator",
+          "agent_name": "Evaluator",
+          "ts": 1798235117.667,
+          "input_refs": [
+            "W2611340",
+            "W4817420",
+            "W6304490",
+            "W5918442"
+          ],
+          "decision": "EVALUATED_SCORE_100",
+          "output_summary": {
+            "rubric_score": 100,
+            "open_incidents": 4,
+            "detection_rate": 1.0,
+            "false_positives": 0,
+            "precision": 1.0,
+            "recall": 1.0
+          },
+          "handoff_to": "review_lead",
+          "duration_ms": 0.026,
+          "guardrail": {
+            "passed": true,
+            "violations": []
+          }
+        },
+        {
+          "step_id": 8,
+          "cycle": 1,
+          "phase": "reflect",
+          "agent_id": "review_lead",
+          "agent_name": "Review lead",
+          "ts": 1798235117.667,
+          "input_refs": [
+            "W2611340",
+            "W4817420",
+            "W6304490",
+            "W5918442"
+          ],
+          "decision": "REFINE_AND_REVERIFY",
+          "output_summary": {
+            "decision": "REFINE_AND_REVERIFY",
+            "open_incidents": 4,
+            "rules": {
+              "amount_mismatch": 1,
+              "duplicate_payment": 1,
+              "missing_prepaid_payment": 1,
+              "refund_without_payment": 1
+            },
+            "rubric_score": 100,
+            "gateway_cache": "miss",
+            "summary": "REFINE_AND_REVERIFY: 4 open incidents requiring human review."
+          },
+          "handoff_to": "business_analyst",
+          "duration_ms": 0.078,
+          "guardrail": {
+            "passed": true,
+            "violations": []
+          }
+        },
+        {
+          "step_id": 9,
+          "cycle": 2,
+          "phase": "plan",
+          "agent_id": "review_lead",
+          "agent_name": "Review lead",
+          "ts": 1798235117.668,
+          "input_refs": [
+            "W2611340",
+            "W4817420",
+            "W6304490",
+            "W5918442"
+          ],
+          "decision": "PLAN_BUSINESSOPS_AUDIT",
+          "output_summary": {
+            "db_path": "/tmp/tmpzxxc0x5t/tau_retail_obg.sqlite3",
+            "events": 45,
+            "existing_incidents": 4,
+            "cycle": 2,
+            "max_cycles": 2
+          },
+          "handoff_to": "business_analyst",
+          "duration_ms": 0.686,
+          "guardrail": {
+            "passed": true,
+            "violations": []
+          }
+        },
+        {
+          "step_id": 10,
+          "cycle": 2,
+          "phase": "plan",
+          "agent_id": "business_analyst",
+          "agent_name": "Business analyst",
+          "ts": 1798235117.668,
+          "input_refs": [
+            "W2611340",
+            "W4817420",
+            "W6304490",
+            "W5918442"
+          ],
+          "decision": "BUSINESS_CRITERIA_MAPPED",
+          "output_summary": {
+            "event_counts": {
+              "order.created": 20,
+              "order.payment_required": 1,
+              "payment.refunded": 1,
+              "payment.succeeded": 19,
+              "source.coverage": 2,
+              "source.heartbeat": 2
+            },
+            "sources": {
+              "payments": {
+                "fresh": true,
+                "coverage_fresh": true
+              },
+              "orders": {
+                "fresh": true,
+                "coverage_fresh": true
+              }
+            },
+            "control_summary": {
+              "as_of": 1798235117,
+              "domains": [
+                {
+                  "domain": "commerce",
+                  "unresolved": 3
+                },
+                {
+                  "domain": "refunds",
+                  "unresolved": 1
+                }
+              ],
+              "oldest_unresolved_seconds": 0,
+              "unresolved": 4,
+              "unacknowledged": 4,
+              "with_amount": 1,
+              "largest_amounts": [
+                {
+                  "currency": "USD",
+                  "incidents_with_amount": 1,
+                  "largest_abs_minor_units": 153702
+                }
+              ],
+              "sources": [
+                {
+                  "source": "payments",
+                  "state": "coverage_current",
+                  "coverage_age_seconds": 0,
+                  "heartbeat_age_seconds": 0
+                },
+                {
+                  "source": "orders",
+                  "state": "coverage_current",
+                  "coverage_age_seconds": 0,
+                  "heartbeat_age_seconds": 0
+                }
+              ],
+              "operations": {
+                "observed_scopes": 0,
+                "complete_scopes": 0,
+                "fresh_complete_scopes": 0,
+                "checked_scopes": 0
+              },
+              "settlement": {
+                "observed_payouts": 0,
+                "ledger_complete": 0,
+                "bank_coverage_complete": 0,
+                "verified_deposits": 0
+              }
+            },
+            "policy": "Detect real discrepancies, avoid false alarms on incomplete coverage, require human approval for any recovery."
+          },
+          "handoff_to": "guardrails_reviewer",
+          "duration_ms": 0.048,
+          "guardrail": {
+            "passed": true,
+            "violations": []
+          }
+        },
+        {
+          "step_id": 11,
+          "cycle": 2,
+          "phase": "plan",
+          "agent_id": "guardrails_reviewer",
+          "agent_name": "Guardrails reviewer",
+          "ts": 1798235117.669,
+          "input_refs": [
+            "W2611340",
+            "W4817420",
+            "W6304490",
+            "W5918442"
+          ],
+          "decision": "GUARDRAILS_APPROVED",
+          "output_summary": {
+            "db_mode": "unbound",
+            "auto_money_dispatch_forbidden": true,
+            "dispatched_before_run": 0,
+            "ai_gateway_no_external_network": true,
+            "human_approval_required_for_recovery": true
+          },
+          "handoff_to": "developer",
+          "duration_ms": 1.007,
+          "guardrail": {
+            "passed": true,
+            "violations": []
+          }
+        },
+        {
+          "step_id": 12,
+          "cycle": 2,
+          "phase": "act",
+          "agent_id": "developer",
+          "agent_name": "Developer",
+          "ts": 1798235117.685,
+          "input_refs": [
+            "W2611340",
+            "W4817420",
+            "W6304490",
+            "W5918442"
+          ],
+          "decision": "SCANNED_4_INCIDENTS",
+          "output_summary": {
+            "incidents_detected": 4,
+            "open_incidents": 4,
+            "investigations_created": 0,
+            "proposals_drafted": [
+              {
+                "id": "c63f973faf1543c883c3caa9f2cae583",
+                "incident_id": "amount_mismatch:W2611340",
+                "state": "proposed",
+                "digest": "bc70b885d4dc"
+              },
+              {
+                "id": "a882e915807e4798909076cd2ec3f069",
+                "incident_id": "duplicate_payment:W4817420",
+                "state": "proposed",
+                "digest": "1ee844dd04ab"
+              },
+              {
+                "id": "39f1c2739a694f55a8ce82df576c99c2",
+                "incident_id": "missing_prepaid_payment:W6304490",
+                "state": "proposed",
+                "digest": "f9fdf326ca21"
+              },
+              {
+                "id": "cfbcbf4d7bab4395bbf1e90ee14c8ee7",
+                "incident_id": "refund_without_payment:W5918442",
+                "state": "proposed",
+                "digest": "1b0257380223"
+              }
+            ],
+            "money_actions_dispatched": 0,
+            "investigations": [
+              {
+                "incident_id": "amount_mismatch:W2611340",
+                "rule": "amount_mismatch",
+                "ref": "W2611340",
+                "severity": "high",
+                "next_check": "Check tax, discounts, partial payments and currency. Reconcile the records before any correction.",
+                "evidence_count": 2
+              },
+              {
+                "incident_id": "duplicate_payment:W4817420",
+                "rule": "duplicate_payment",
+                "ref": "W4817420",
+                "severity": "high",
+                "next_check": "Check distinct payment references against the invoice and customer authorisation. Do not refund until reconciled and approved.",
+                "evidence_count": 3
+              },
+              {
+                "incident_id": "missing_prepaid_payment:W6304490",
+                "rule": "missing_prepaid_payment",
+                "ref": "W6304490",
+                "severity": "high",
+                "next_check": "Confirm the explicit prepayment requirement, payment source completeness and checkout status before contacting the customer.",
+                "evidence_count": 2
+              },
+              {
+                "incident_id": "refund_without_payment:W5918442",
+                "rule": "refund_without_payment",
+                "ref": "W5918442",
+                "severity": "high",
+                "next_check": "Locate the original successful payment in the complete payment history; review the reference mapping and refund record.",
+                "evidence_count": 2
+              }
+            ],
+            "gateway_cache": "hit"
+          },
+          "handoff_to": "harness_engineer",
+          "duration_ms": 15.527,
+          "guardrail": {
+            "passed": true,
+            "violations": []
+          }
+        },
+        {
+          "step_id": 13,
+          "cycle": 2,
+          "phase": "observe",
+          "agent_id": "harness_engineer",
+          "agent_name": "Harness engineer",
+          "ts": 1798235117.702,
+          "input_refs": [
+            "W2611340",
+            "W4817420",
+            "W6304490",
+            "W5918442"
+          ],
+          "decision": "ISOLATED_REPLAY_PASSED",
+          "output_summary": {
+            "isolated_fixture": true,
+            "mismatch_detected": true,
+            "review_invalidated_on_new_evidence": true
+          },
+          "handoff_to": "qa_engineer",
+          "duration_ms": 16.985,
+          "guardrail": {
+            "passed": true,
+            "violations": []
+          }
+        },
+        {
+          "step_id": 14,
+          "cycle": 2,
+          "phase": "observe",
+          "agent_id": "qa_engineer",
+          "agent_name": "QA engineer",
+          "ts": 1798235117.704,
+          "input_refs": [
+            "W2611340",
+            "W4817420",
+            "W6304490",
+            "W5918442"
+          ],
+          "decision": "QA_PASSED",
+          "output_summary": {
+            "passed": true,
+            "no_unapproved_dispatch": true,
+            "audit_trail_present": true,
+            "isolated_replay_ok": true
+          },
+          "handoff_to": "evaluator",
+          "duration_ms": 1.904,
+          "guardrail": {
+            "passed": true,
+            "violations": []
+          }
+        },
+        {
+          "step_id": 15,
+          "cycle": 2,
+          "phase": "observe",
+          "agent_id": "evaluator",
+          "agent_name": "Evaluator",
+          "ts": 1798235117.704,
+          "input_refs": [
+            "W2611340",
+            "W4817420",
+            "W6304490",
+            "W5918442"
+          ],
+          "decision": "EVALUATED_SCORE_100",
+          "output_summary": {
+            "rubric_score": 100,
+            "open_incidents": 4,
+            "detection_rate": 1.0,
+            "false_positives": 0,
+            "precision": 1.0,
+            "recall": 1.0
+          },
+          "handoff_to": "review_lead",
+          "duration_ms": 0.02,
+          "guardrail": {
+            "passed": true,
+            "violations": []
+          }
+        },
+        {
+          "step_id": 16,
+          "cycle": 2,
+          "phase": "reflect",
+          "agent_id": "review_lead",
+          "agent_name": "Review lead",
+          "ts": 1798235117.704,
+          "input_refs": [
+            "W2611340",
+            "W4817420",
+            "W6304490",
+            "W5918442"
+          ],
+          "decision": "HOLD_FOR_OPERATOR_APPROVAL",
+          "output_summary": {
+            "decision": "HOLD_FOR_OPERATOR_APPROVAL",
+            "open_incidents": 4,
+            "rules": {
+              "amount_mismatch": 1,
+              "duplicate_payment": 1,
+              "missing_prepaid_payment": 1,
+              "refund_without_payment": 1
+            },
+            "rubric_score": 100,
+            "gateway_cache": "hit",
+            "summary": "REFINE_AND_REVERIFY: 4 open incidents requiring human review."
+          },
+          "handoff_to": null,
+          "duration_ms": 0.052,
+          "guardrail": {
+            "passed": true,
+            "violations": []
+          }
+        }
+      ],
+      "handoffs": [
+        {
+          "cycle": 1,
+          "from": "review_lead",
+          "to": "business_analyst",
+          "decision": "PLAN_BUSINESSOPS_AUDIT",
+          "refs": []
+        },
+        {
+          "cycle": 1,
+          "from": "business_analyst",
+          "to": "guardrails_reviewer",
+          "decision": "BUSINESS_CRITERIA_MAPPED",
+          "refs": []
+        },
+        {
+          "cycle": 1,
+          "from": "guardrails_reviewer",
+          "to": "developer",
+          "decision": "GUARDRAILS_APPROVED",
+          "refs": []
+        },
+        {
+          "cycle": 1,
+          "from": "developer",
+          "to": "harness_engineer",
+          "decision": "SCANNED_4_INCIDENTS",
+          "refs": [
+            "W2611340",
+            "W4817420",
+            "W6304490",
+            "W5918442"
+          ]
+        },
+        {
+          "cycle": 1,
+          "from": "harness_engineer",
+          "to": "qa_engineer",
+          "decision": "ISOLATED_REPLAY_PASSED",
+          "refs": [
+            "W2611340",
+            "W4817420",
+            "W6304490",
+            "W5918442"
+          ]
+        },
+        {
+          "cycle": 1,
+          "from": "qa_engineer",
+          "to": "evaluator",
+          "decision": "QA_PASSED",
+          "refs": [
+            "W2611340",
+            "W4817420",
+            "W6304490",
+            "W5918442"
+          ]
+        },
+        {
+          "cycle": 1,
+          "from": "evaluator",
+          "to": "review_lead",
+          "decision": "EVALUATED_SCORE_100",
+          "refs": [
+            "W2611340",
+            "W4817420",
+            "W6304490",
+            "W5918442"
+          ]
+        },
+        {
+          "cycle": 1,
+          "from": "review_lead",
+          "to": "business_analyst",
+          "decision": "REFINE_AND_REVERIFY",
+          "refs": [
+            "W2611340",
+            "W4817420",
+            "W6304490",
+            "W5918442"
+          ]
+        },
+        {
+          "cycle": 2,
+          "from": "review_lead",
+          "to": "business_analyst",
+          "decision": "PLAN_BUSINESSOPS_AUDIT",
+          "refs": [
+            "W2611340",
+            "W4817420",
+            "W6304490",
+            "W5918442"
+          ]
+        },
+        {
+          "cycle": 2,
+          "from": "business_analyst",
+          "to": "guardrails_reviewer",
+          "decision": "BUSINESS_CRITERIA_MAPPED",
+          "refs": [
+            "W2611340",
+            "W4817420",
+            "W6304490",
+            "W5918442"
+          ]
+        },
+        {
+          "cycle": 2,
+          "from": "guardrails_reviewer",
+          "to": "developer",
+          "decision": "GUARDRAILS_APPROVED",
+          "refs": [
+            "W2611340",
+            "W4817420",
+            "W6304490",
+            "W5918442"
+          ]
+        },
+        {
+          "cycle": 2,
+          "from": "developer",
+          "to": "harness_engineer",
+          "decision": "SCANNED_4_INCIDENTS",
+          "refs": [
+            "W2611340",
+            "W4817420",
+            "W6304490",
+            "W5918442"
+          ]
+        },
+        {
+          "cycle": 2,
+          "from": "harness_engineer",
+          "to": "qa_engineer",
+          "decision": "ISOLATED_REPLAY_PASSED",
+          "refs": [
+            "W2611340",
+            "W4817420",
+            "W6304490",
+            "W5918442"
+          ]
+        },
+        {
+          "cycle": 2,
+          "from": "qa_engineer",
+          "to": "evaluator",
+          "decision": "QA_PASSED",
+          "refs": [
+            "W2611340",
+            "W4817420",
+            "W6304490",
+            "W5918442"
+          ]
+        },
+        {
+          "cycle": 2,
+          "from": "evaluator",
+          "to": "review_lead",
+          "decision": "EVALUATED_SCORE_100",
+          "refs": [
+            "W2611340",
+            "W4817420",
+            "W6304490",
+            "W5918442"
+          ]
+        }
+      ],
+      "guardrails": {
+        "all_passed": true,
+        "checks": 16,
+        "violations": []
+      },
+      "inference_economics": {
+        "calls": 4,
+        "cache_hits": 2,
+        "cache_misses": 2,
+        "input_tokens": 65,
+        "output_tokens": 41,
+        "estimated_cost_usd": 0.0,
+        "rate_limited": 0,
+        "auth_rejected": 0,
+        "total_latency_ms": 0.105,
+        "cache_hit_rate": 0.5,
+        "avg_latency_ms": 0.026,
+        "recent_logs": [
+          {
+            "ts": 1798235117,
+            "model": "deterministic",
+            "route": "deterministic",
+            "purpose": "obg_developer_triage",
+            "cache": "miss",
+            "input_tokens": 29,
+            "output_tokens": 25,
+            "cost_usd": 0.0,
+            "latency_ms": 0.038,
+            "status": "ok"
+          },
+          {
+            "ts": 1798235117,
+            "model": "deterministic",
+            "route": "deterministic",
+            "purpose": "obg_review_lead_verdict",
+            "cache": "miss",
+            "input_tokens": 36,
+            "output_tokens": 16,
+            "cost_usd": 0.0,
+            "latency_ms": 0.033,
+            "status": "ok"
+          },
+          {
+            "ts": 1798235117,
+            "model": "deterministic",
+            "route": "deterministic",
+            "purpose": "obg_developer_triage",
+            "cache": "hit",
+            "input_tokens": 0,
+            "output_tokens": 0,
+            "cost_usd": 0.0,
+            "latency_ms": 0.017,
+            "status": "ok"
+          },
+          {
+            "ts": 1798235117,
+            "model": "deterministic",
+            "route": "deterministic",
+            "purpose": "obg_review_lead_verdict",
+            "cache": "hit",
+            "input_tokens": 0,
+            "output_tokens": 0,
+            "cost_usd": 0.0,
+            "latency_ms": 0.017,
+            "status": "ok"
+          }
+        ]
+      },
+      "evaluation": {
+        "rubric_score": 100,
+        "open_incidents": 4,
+        "detection_rate": 1.0,
+        "false_positives": 0,
+        "precision": 1.0,
+        "recall": 1.0
+      },
+      "audit_trail": [
+        {
+          "incident_id": "amount_mismatch:W2611340",
+          "ref": "W2611340",
+          "rule": "amount_mismatch",
+          "action": "detected",
+          "at": 1798235117,
+          "detail": "Rule matched; investigation plan generated"
+        },
+        {
+          "incident_id": "amount_mismatch:W2611340",
+          "ref": "W2611340",
+          "rule": "amount_mismatch",
+          "action": "recovery_proposed",
+          "at": 1798235117,
+          "detail": "Reconciliation request requires explicit digest approval"
+        },
+        {
+          "incident_id": "duplicate_payment:W4817420",
+          "ref": "W4817420",
+          "rule": "duplicate_payment",
+          "action": "detected",
+          "at": 1798235117,
+          "detail": "Rule matched; investigation plan generated"
+        },
+        {
+          "incident_id": "duplicate_payment:W4817420",
+          "ref": "W4817420",
+          "rule": "duplicate_payment",
+          "action": "recovery_proposed",
+          "at": 1798235117,
+          "detail": "Reconciliation request requires explicit digest approval"
+        },
+        {
+          "incident_id": "missing_prepaid_payment:W6304490",
+          "ref": "W6304490",
+          "rule": "missing_prepaid_payment",
+          "action": "detected",
+          "at": 1798235117,
+          "detail": "Rule matched; investigation plan generated"
+        },
+        {
+          "incident_id": "missing_prepaid_payment:W6304490",
+          "ref": "W6304490",
+          "rule": "missing_prepaid_payment",
+          "action": "recovery_proposed",
+          "at": 1798235117,
+          "detail": "Reconciliation request requires explicit digest approval"
+        },
+        {
+          "incident_id": "refund_without_payment:W5918442",
+          "ref": "W5918442",
+          "rule": "refund_without_payment",
+          "action": "detected",
+          "at": 1798235117,
+          "detail": "Rule matched; investigation plan generated"
+        },
+        {
+          "incident_id": "refund_without_payment:W5918442",
+          "ref": "W5918442",
+          "rule": "refund_without_payment",
+          "action": "recovery_proposed",
+          "at": 1798235117,
+          "detail": "Reconciliation request requires explicit digest approval"
+        }
+      ],
+      "final_verdict": {
+        "decision": "HOLD_FOR_OPERATOR_APPROVAL",
+        "open_incidents": 4,
+        "incidents": [
+          {
+            "id": "amount_mismatch:W2611340",
+            "rule": "amount_mismatch",
+            "ref": "W2611340",
+            "severity": "high",
+            "state": "open"
+          },
+          {
+            "id": "duplicate_payment:W4817420",
+            "rule": "duplicate_payment",
+            "ref": "W4817420",
+            "severity": "high",
+            "state": "open"
+          },
+          {
+            "id": "missing_prepaid_payment:W6304490",
+            "rule": "missing_prepaid_payment",
+            "ref": "W6304490",
+            "severity": "high",
+            "state": "open"
+          },
+          {
+            "id": "refund_without_payment:W5918442",
+            "rule": "refund_without_payment",
+            "ref": "W5918442",
+            "severity": "high",
+            "state": "open"
+          }
+        ]
+      },
+      "trace_file": "/workspace/audit-bp-obg/traces/openbusinessguard-9f4a0587889e.json"
+    }
+  },
+  "audit_trail": [
+    {
+      "incident_id": "amount_mismatch:W2611340",
+      "ref": "W2611340",
+      "rule": "amount_mismatch",
+      "action": "detected",
+      "at": 1798235117,
+      "detail": "Rule matched; investigation plan generated"
+    },
+    {
+      "incident_id": "amount_mismatch:W2611340",
+      "ref": "W2611340",
+      "rule": "amount_mismatch",
+      "action": "recovery_proposed",
+      "at": 1798235117,
+      "detail": "Reconciliation request requires explicit digest approval"
+    },
+    {
+      "incident_id": "duplicate_payment:W4817420",
+      "ref": "W4817420",
+      "rule": "duplicate_payment",
+      "action": "detected",
+      "at": 1798235117,
+      "detail": "Rule matched; investigation plan generated"
+    },
+    {
+      "incident_id": "duplicate_payment:W4817420",
+      "ref": "W4817420",
+      "rule": "duplicate_payment",
+      "action": "recovery_proposed",
+      "at": 1798235117,
+      "detail": "Reconciliation request requires explicit digest approval"
+    },
+    {
+      "incident_id": "missing_prepaid_payment:W6304490",
+      "ref": "W6304490",
+      "rule": "missing_prepaid_payment",
+      "action": "detected",
+      "at": 1798235117,
+      "detail": "Rule matched; investigation plan generated"
+    },
+    {
+      "incident_id": "missing_prepaid_payment:W6304490",
+      "ref": "W6304490",
+      "rule": "missing_prepaid_payment",
+      "action": "recovery_proposed",
+      "at": 1798235117,
+      "detail": "Reconciliation request requires explicit digest approval"
+    },
+    {
+      "incident_id": "refund_without_payment:W5918442",
+      "ref": "W5918442",
+      "rule": "refund_without_payment",
+      "action": "detected",
+      "at": 1798235117,
+      "detail": "Rule matched; investigation plan generated"
+    },
+    {
+      "incident_id": "refund_without_payment:W5918442",
+      "ref": "W5918442",
+      "rule": "refund_without_payment",
+      "action": "recovery_proposed",
+      "at": 1798235117,
+      "detail": "Reconciliation request requires explicit digest approval"
+    }
+  ],
+  "recovery_proposals": [
+    {
+      "id": "39f1c2739a694f55a8ce82df576c99c2",
+      "incident_id": "missing_prepaid_payment:W6304490",
+      "digest": "f9fdf326ca219e4c55dfde64ca34e2e944352ab562f8e11428155e706821e259",
+      "payload": {
+        "id": "39f1c2739a694f55a8ce82df576c99c2",
+        "incident_id": "missing_prepaid_payment:W6304490",
+        "business_ref": "W6304490",
+        "operation": "request_reconciliation",
+        "evidence_digest": "c6fef4259bef8b8bd6db7e4057a0228f83fbaf9805433e6ef6f1a98dd282be91",
+        "expires": 1798236017
+      },
+      "state": "proposed",
+      "created": 1798235117,
+      "expires": 1798236017,
+      "updated": 1798235117
+    },
+    {
+      "id": "a882e915807e4798909076cd2ec3f069",
+      "incident_id": "duplicate_payment:W4817420",
+      "digest": "1ee844dd04ab2b59fb4f4b7bb25892159fe790a8b020d9624b1cf91135394e65",
+      "payload": {
+        "id": "a882e915807e4798909076cd2ec3f069",
+        "incident_id": "duplicate_payment:W4817420",
+        "business_ref": "W4817420",
+        "operation": "request_reconciliation",
+        "evidence_digest": "0e07aef3339aa9320cbe0e5bf9a0134247c55e783d26d577f3543a861d5935cf",
+        "expires": 1798236017
+      },
+      "state": "proposed",
+      "created": 1798235117,
+      "expires": 1798236017,
+      "updated": 1798235117
+    },
+    {
+      "id": "c63f973faf1543c883c3caa9f2cae583",
+      "incident_id": "amount_mismatch:W2611340",
+      "digest": "bc70b885d4dc7a48926dbe85aba1c1e003565d4e5e1afa01565afdf653db74c2",
+      "payload": {
+        "id": "c63f973faf1543c883c3caa9f2cae583",
+        "incident_id": "amount_mismatch:W2611340",
+        "business_ref": "W2611340",
+        "operation": "request_reconciliation",
+        "evidence_digest": "9c3ff22559ecfa24f95d1bbee156e9e10afc037b5c9f874db4134cfe94003292",
+        "expires": 1798236017
+      },
+      "state": "proposed",
+      "created": 1798235117,
+      "expires": 1798236017,
+      "updated": 1798235117
+    },
+    {
+      "id": "cfbcbf4d7bab4395bbf1e90ee14c8ee7",
+      "incident_id": "refund_without_payment:W5918442",
+      "digest": "1b0257380223eca195f2f1661eea02a31cd5b3999253f4c9a51b007f24611ece",
+      "payload": {
+        "id": "cfbcbf4d7bab4395bbf1e90ee14c8ee7",
+        "incident_id": "refund_without_payment:W5918442",
+        "business_ref": "W5918442",
+        "operation": "request_reconciliation",
+        "evidence_digest": "4657ebc95c1c88470c84527d0696d76424b402b55896008997beaa9a8390d791",
+        "expires": 1798236017
+      },
+      "state": "proposed",
+      "created": 1798235117,
+      "expires": 1798236017,
+      "updated": 1798235117
+    }
+  ],
+  "cross_app_adapter": {
+    "clean": {
+      "status": "VERIFIED",
+      "total": 40,
+      "verified": 40,
+      "review": {}
+    },
+    "tampered_3usd": {
+      "status": "REVIEW",
+      "total": 40,
+      "verified": 39,
+      "review": {
+        "pay-W2611340": "conflict"
+      }
+    }
+  },
+  "evaluations": {
+    "batchproof": {
+      "app": "batchproof",
+      "cases_run": 2,
+      "cases_passed": 2,
+      "tp": 4,
+      "fp": 0,
+      "fn": 0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "latency_ms": {
+        "mean": 3.671,
+        "p50": 2.365,
+        "p95": 4.978
+      },
+      "results": [
+        {
+          "case": "clean_batch_10",
+          "passed": true,
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "rubric_score": 100,
+          "latency_ms": 2.365,
+          "cycles": 1
+        },
+        {
+          "case": "mixed_4_faults_20",
+          "passed": true,
+          "tp": 4,
+          "fp": 0,
+          "fn": 0,
+          "rubric_score": 100,
+          "latency_ms": 4.978,
+          "cycles": 2
+        }
+      ]
+    },
+    "openbusinessguard": {
+      "app": "openbusinessguard",
+      "cases_run": 3,
+      "cases_passed": 3,
+      "tp": 4,
+      "fp": 0,
+      "fn": 0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "latency_ms": {
+        "mean": 48.303,
+        "p50": 60.511,
+        "p95": 62.35
+      },
+      "results": [
+        {
+          "case": "clean_order_payment",
+          "passed": true,
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "rubric_score": 100,
+          "latency_ms": 22.049,
+          "cycles": 1
+        },
+        {
+          "case": "short_payment_and_duplicate",
+          "passed": true,
+          "tp": 2,
+          "fp": 0,
+          "fn": 0,
+          "rubric_score": 100,
+          "latency_ms": 60.511,
+          "cycles": 2
+        },
+        {
+          "case": "missing_order_and_refund_integrity",
+          "passed": true,
+          "tp": 2,
+          "fp": 0,
+          "fn": 0,
+          "rubric_score": 100,
+          "latency_ms": 62.35,
+          "cycles": 2
+        }
+      ]
+    }
+  }
+}

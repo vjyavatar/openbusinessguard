@@ -14,7 +14,7 @@ class MCPIntegration(unittest.TestCase):
                     async with ClientSession(reader,writer) as session:
                         await session.initialize()
                         tools=await session.list_tools()
-                        self.assertEqual({x.name for x in tools.tools},{"business_status","inspect_incident"})
+                        self.assertEqual({x.name for x in tools.tools},{"business_status","inspect_incident","list_agents","run_agent_team"})
                         result=await session.call_tool("business_status",{})
                         self.assertFalse(result.isError)
                         payload=result.structuredContent if result.structuredContent is not None else json.loads(result.content[0].text)

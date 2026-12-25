@@ -1,25 +1,43 @@
 """Read-only MCP tools using the official Python SDK. Run over stdio."""
 import argparse
+from .agents import OBGAgentOrchestrator, list_agents as obg_list_agents
 from .engine import Engine
-from .observability import snapshot,investigate
+from .observability import snapshot, investigate
+
 
 def create_mcp(engine):
     from mcp.server.fastmcp import FastMCP
-    mcp=FastMCP("OpenBusinessGuard")
+    mcp = FastMCP("OpenBusinessGuard")
+
     @mcp.tool()
     def business_status() -> dict:
         """Current observed business events, incidents, explicit source coverage, settlement and operational snapshot summaries, and alert-quality metrics."""
         return snapshot(engine)
+
     @mcp.tool()
-    def inspect_incident(incident_id:str) -> dict:
+    def inspect_incident(incident_id: str) -> dict:
         """Read evidence and audit trail for an existing incident; not a diagnosis guarantee."""
-        return investigate(engine,incident_id)
+        return investigate(engine, incident_id)
+
+    @mcp.tool()
+    def list_agents() -> list:
+        """List all 7 literal runtime OpenBusinessGuard agents."""
+        return obg_list_agents()
+
+    @mcp.tool()
+    def run_agent_team() -> dict:
+        """Run the 7-agent bounded BusinessOps loop (read-only / no money dispatch) and return the structured trace."""
+        return OBGAgentOrchestrator(max_cycles=2).run(engine=engine, propose_recovery=False)
+
     return mcp
 
+
 def main(argv=None):
-    p=argparse.ArgumentParser(description="Read-only BusinessOps MCP server")
-    p.add_argument("--db",default="obg-live.sqlite3")
-    a=p.parse_args(argv)
+    p = argparse.ArgumentParser(description="Read-only BusinessOps MCP server")
+    p.add_argument("--db", default="obg-live.sqlite3")
+    a = p.parse_args(argv)
     create_mcp(Engine(a.db)).run(transport="stdio")
 
-if __name__=="__main__":main()
+
+if __name__ == "__main__":
+    main()

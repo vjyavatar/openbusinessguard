@@ -192,3 +192,9 @@ v0.6 originally introduced 50 deterministic detection rules: six commerce, two c
 Scope is per entity, account and record kind; full coherent snapshots have explicit observation timestamps and evidence references for every fact. A stale pre-deadline observation cannot age into a finding; incomplete or missing facts remain unknown. Cross-system checks require distinct source references. The dashboard search, incident evidence, review metrics, local investigation and approval-gated operator requests are shared across all rules.
 
 Read-only Shopify Payments GraphQL deposit payout synchronization is available with a pinned API version and explicit finalized membership, fee-sign and expected-arrival settings. Independently reviewed bank statement credits can be imported from standardized CSV with a coverage manifest. See [SETTLEMENT.md](SETTLEMENT.md#v060-shopify-payments-and-reviewed-bank-csv). These adapters are fixture-tested, not live merchant certified. ERP/warehouse/carrier/billing adapters must map authentic sources to the operations contract; direct integrations for each of those vendors are not shipped. No real actions, multi-tenant authentication, accounting certification, or loss-recovery claims.
+
+## Runtime agents and business dashboard
+
+Seven literal agents run on demand: Review lead, Business analyst, Guardrails reviewer, Developer, Harness engineer, QA engineer, and Evaluator. They are not a background schedule. Run them with openbusinessguard harness, or call list_agents and run_agent_team on the local MCP server. Recovery proposals stay behind the existing human approval path.
+
+The recorded tau-bench retail dashboard, shared with BatchProof, is at [docs/dashboard/index.html](docs/dashboard/index.html). It shows the saved traces in docs/dashboard/traces/.

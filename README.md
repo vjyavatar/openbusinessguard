@@ -195,6 +195,33 @@ Read-only Shopify Payments GraphQL deposit payout synchronization is available w
 
 ## Runtime agents and business dashboard
 
-Seven literal agents run on demand: Review lead, Business analyst, Guardrails reviewer, Developer, Harness engineer, QA engineer, and Evaluator. They are not a background schedule. Run them with openbusinessguard harness, or call list_agents and run_agent_team on the local MCP server. Recovery proposals stay behind the existing human approval path.
+Seven literal agents run on demand: Review lead, Business analyst, Guardrails reviewer, Developer, Harness engineer, QA engineer, and Evaluator. Run them with openbusinessguard harness, or call list_agents and run_agent_team on the local MCP server. Recovery proposals stay behind the existing human approval path.
 
 The recorded tau-bench retail dashboard, shared with BatchProof, is at [docs/dashboard/index.html](docs/dashboard/index.html). It shows the saved traces in docs/dashboard/traces/.
+
+### Optional daily schedule
+
+A daily run is optional and **off unless you turn it on**. Installing OpenBusinessGuard does not start a timer, daemon, or background service, and the default remains on-demand execution. Default `max_cycles` stays 2, with a hard cap of 5.
+
+Turn the schedule on for a database you control:
+
+```sh
+openbusinessguard schedule enable --db /protected/path/obg-live.sqlite3
+openbusinessguard schedule status --db /protected/path/obg-live.sqlite3
+```
+
+That writes a local config file next to the database (`/protected/path/obg-live.sqlite3.agent-schedule.json`) with `enabled: true`. The daily slot defaults to 06:00 UTC. After enabling, run the agents yourself in one of these ways:
+
+```sh
+# Run once if the schedule is enabled and today's slot is due
+openbusinessguard schedule run --db /protected/path/obg-live.sqlite3
+
+# Foreground loop you start yourself; install never starts this
+openbusinessguard schedule watch --db /protected/path/obg-live.sqlite3
+```
+
+You can also add a cron entry you control, for example `0 6 * * * openbusinessguard schedule run --db /protected/path/obg-live.sqlite3`. Turn the schedule off with `openbusinessguard schedule disable --db /protected/path/obg-live.sqlite3`. A disabled schedule refuses `schedule run` and `schedule watch`.
+
+Scheduled runs use the same seven-agent orchestrator and guardrails: recovery proposals stay proposed, and nothing dispatches money without approval.
+
+The dashboard daily token-usage section uses one measured combined run on 1,000 tau-bench retail orders. OpenBusinessGuard used 4 gateway calls, 2 cache hits, 2 cache misses, 94 estimated input tokens, and 42 estimated output tokens, estimated cost $0. BatchProof used 4 calls, 1 hit, 91 estimated input tokens, and 31 estimated output tokens, estimated cost $0. Together that is 258 estimated tokens for one daily run of both apps. These token counts are character estimates, `max(1, (len(text)+3)//4)`, on the deterministic route, not model-reported usage.

@@ -59,6 +59,13 @@ pre{background:#080e1a;border:1px solid var(--border);border-radius:8px;padding:
     <section><div class="sec-head"><h2>4. OpenBusinessGuard Audit Trail &amp; Recovery Governance</h2></div><div class="tbl-wrap"><table id="auditTbl"></table></div><div style="margin-top:12px" id="proposalsBox"></div></section>
     <section><div class="sec-head"><h2>5. Evaluations, Guardrails &amp; AI Gateway Economics</h2></div><div id="evalEconBox"></div></section>
   </div>
+  <section>
+    <div class="sec-head">
+      <h2>6. Daily Token Usage</h2>
+      <span class="badge b-warn">Optional schedule · off by default</span>
+    </div>
+    <div id="dailyUsageBox"></div>
+  </section>
 </div>
 <script id="DASH_DATA" type="application/json">__DASH_JSON__</script>
 <script>
@@ -93,6 +100,34 @@ var dispatched = D.recovery_proposals.filter(function(p){return p.state==="dispa
 document.getElementById("proposalsBox").innerHTML = '<div class="card"><h3>Human-Approval-Gated Recovery Proposals ('+D.recovery_proposals.length+' proposed, '+dispatched+' dispatched)</h3>' + D.recovery_proposals.map(function(p){return '<div class="kv"><span><code>'+esc(p.incident_id)+'</code></span><span><span class="badge b-warn">'+esc(p.state)+'</span> · digest <code>'+esc(p.digest.slice(0,10))+'</code></span></div>';}).join("") + "</div>";
 function econCard(title, ev, tr){var ec=tr.inference_economics; return '<div class="card" style="margin-bottom:12px"><h3>'+esc(title)+'</h3><div class="kv"><span>Eval Cases Passed</span><strong>'+ev.cases_passed+" / "+ev.cases_run+" (P="+ev.precision+", R="+ev.recall+")"+ '</strong></div><div class="kv"><span>False Positives / Rubric</span><strong>FP='+ev.fp+" · Rubric "+tr.evaluation.rubric_score+"/100"+ '</strong></div><div class="kv"><span>Eval Latency (mean/p50/p95)</span><strong>'+ev.latency_ms.mean+" / "+ev.latency_ms.p50+" / "+ev.latency_ms.p95+" ms"+ '</strong></div><div class="kv"><span>AI Gateway Calls (Hits/Misses)</span><strong>'+ec.calls+" ("+ec.cache_hits+" hits, "+ec.cache_misses+" misses)"+ '</strong></div><div class="kv"><span>Tokens (In/Out) &amp; Cost</span><strong>'+ec.input_tokens+" / "+ec.output_tokens+" · $"+ec.estimated_cost_usd.toFixed(6)+ '</strong></div><div class="kv"><span>Guardrail Checks</span><strong>'+tr.guardrails.checks+" checks · "+(tr.guardrails.all_passed?"ALL PASSED":"VIOLATION")+ '</strong></div></div>';}
 document.getElementById("evalEconBox").innerHTML = econCard("OpenBusinessGuard ("+obgT.run_id+")", D.evaluations.openbusinessguard, obgT) + econCard("BatchProof ("+bpT.run_id+")", D.evaluations.batchproof, bpT) + '<div class="card"><h3>Cross-App Adapter (batchproof_obg.check)</h3><div class="kv"><span>Clean 40-event manifest</span><span class="badge b-ok">'+esc(D.cross_app_adapter.clean.status)+" ("+D.cross_app_adapter.clean.verified+"/"+D.cross_app_adapter.clean.total+")"+ '</span></div><div class="kv"><span>Tampered $3.00 manifest</span><span class="badge b-err">'+esc(D.cross_app_adapter.tampered_3usd.status)+" ("+D.cross_app_adapter.tampered_3usd.verified+"/"+D.cross_app_adapter.tampered_3usd.total+")"+ '</span></div></div>';
+(function renderDailyUsage(){
+  var u = D.daily_token_usage;
+  if(!u){ document.getElementById("dailyUsageBox").innerHTML = '<div class="card">Daily token usage figures are not loaded.</div>'; return; }
+  var obg = u.openbusinessguard, bp = u.batchproof;
+  document.getElementById("dailyUsageBox").innerHTML =
+    '<div class="notice" style="margin-bottom:12px"><strong>Optional daily schedule.</strong> Runtime agents stay on-demand unless an operator turns the daily schedule on. Install does not start a background service. Recovery proposals stay proposed, and nothing dispatches money without approval.</div>' +
+    '<p class="sub" style="margin:0 0 12px">Measured combined run on 1,000 tau-bench retail orders. Token counts are <strong>'+esc(u.token_estimate_method)+'</strong>.</p>' +
+    '<div class="grid-2">' +
+      '<div class="card"><h3>OpenBusinessGuard</h3>' +
+        '<div class="kv"><span>Gateway calls</span><strong>'+obg.gateway_calls+'</strong></div>' +
+        '<div class="kv"><span>Cache hits / misses</span><strong>'+obg.cache_hits+' / '+obg.cache_misses+'</strong></div>' +
+        '<div class="kv"><span>Estimated input tokens</span><strong>'+obg.estimated_input_tokens+'</strong></div>' +
+        '<div class="kv"><span>Estimated output tokens</span><strong>'+obg.estimated_output_tokens+'</strong></div>' +
+        '<div class="kv"><span>Estimated cost</span><strong>$'+Number(obg.estimated_cost_usd).toFixed(0)+'</strong></div>' +
+      '</div>' +
+      '<div class="card"><h3>BatchProof</h3>' +
+        '<div class="kv"><span>Gateway calls</span><strong>'+bp.gateway_calls+'</strong></div>' +
+        '<div class="kv"><span>Cache hits</span><strong>'+bp.cache_hits+'</strong></div>' +
+        '<div class="kv"><span>Estimated input tokens</span><strong>'+bp.estimated_input_tokens+'</strong></div>' +
+        '<div class="kv"><span>Estimated output tokens</span><strong>'+bp.estimated_output_tokens+'</strong></div>' +
+        '<div class="kv"><span>Estimated cost</span><strong>$'+Number(bp.estimated_cost_usd).toFixed(0)+'</strong></div>' +
+      '</div>' +
+    '</div>' +
+    '<div class="card" style="margin-top:12px"><h3>One daily run of both apps</h3>' +
+      '<div class="kv"><span>Combined estimated tokens</span><strong>'+u.combined_estimated_tokens+'</strong></div>' +
+      '<div class="kv"><span>Schedule</span><strong>Optional · off unless enabled</strong></div>' +
+    '</div>';
+})();
 document.querySelectorAll("[data-of]").forEach(function(b){b.addEventListener("click",function(){document.querySelectorAll("[data-of]").forEach(function(x){x.classList.remove("active");});b.classList.add("active");renderOrders(b.dataset.of);});});
 document.querySelectorAll("[data-af]").forEach(function(b){b.addEventListener("click",function(){document.querySelectorAll("[data-af]").forEach(function(x){x.classList.remove("active");});b.classList.add("active");renderAgents(b.dataset.af);});});
 document.querySelectorAll("[data-tf]").forEach(function(b){b.addEventListener("click",function(){document.querySelectorAll("[data-tf]").forEach(function(x){x.classList.remove("active");});b.classList.add("active");renderTrace(b.dataset.tf);});});

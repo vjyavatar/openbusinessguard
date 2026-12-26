@@ -16,13 +16,19 @@ class Recovery:
     @staticmethod
     def digest(payload):
         return hashlib.sha256(json.dumps(payload,sort_keys=True,separators=(",",":")).encode()).hexdigest()
-    def _incident(self,db,key):
+    def _incident(self,db,key,now):
         r=db.execute("SELECT * FROM incidents WHERE id=?",(key,)).fetchone()
         if not r or r["state"]=="resolved":raise ValueError("Unresolved incident required")
+        if r["rule"]=="cancelled_paid":
+            from .refund_review import current
+            gate=db.execute("SELECT * FROM refund_gate WHERE ref=?",(r["ref"],)).fetchone()
+            if not gate or gate["decision"]!="ESCALATE" or not current(db,r["ref"],now):
+                raise ValueError("Fresh cancellation escalation required")
+            r=dict(r,refund_check=gate["check_id"])
         return r
     def _evidence(self,row):
         # Bind authorization to the exact evidence, amount and incident identity.
-        return self.digest({"id":row["id"],"evidence":json.loads(row["evidence"]),"amount":row["amount"],"currency":row["currency"]})
+        return self.digest({**({"refund_check":row["refund_check"]} if "refund_check" in row.keys() else {}),"id":row["id"],"evidence":json.loads(row["evidence"]),"amount":row["amount"],"currency":row["currency"]})
     def _row(self,row):
         return {**dict(row),"payload":json.loads(row["payload"])}
     def _episode_id(self,db,key):
@@ -55,10 +61,15 @@ class Recovery:
         self.engine.scan(now)
         with closing(self.engine.db()) as db,db:
             db.execute("BEGIN IMMEDIATE")
-            r=self._incident(db,key)
+            r=self._incident(db,key,now)
             db.execute("UPDATE recovery SET state='expired',updated=? WHERE incident_id=? AND state IN ('proposed','approved') AND expires<?",(now,key,now))
             old=db.execute("SELECT * FROM recovery WHERE incident_id=? AND state IN ('proposed','approved','dispatched')",(key,)).fetchone()
             episode_id=self._episode_id(db,key)
+            if (old and r["rule"]=="cancelled_paid" and old["state"]!="dispatched"
+                    and json.loads(old["payload"])["evidence_digest"]!=self._evidence(r)):
+                db.execute("UPDATE recovery SET state='cancelled',updated=? WHERE id=?",(now,old["id"]))
+                self.engine.audit(db,key,"recovery_cancelled",now,"Replaced outdated cancellation evidence")
+                old=None
             if old and not self._retire_previous(db,old,episode_id,now):return self._row(old)
             ident=uuid.uuid4().hex
             payload={"id":ident,"incident_id":key,"episode_id":episode_id,"business_ref":r["ref"],"operation":"request_reconciliation","evidence_digest":self._evidence(r),"expires":now+900}
@@ -72,7 +83,7 @@ class Recovery:
             db.execute("BEGIN IMMEDIATE")
             row=db.execute("SELECT * FROM recovery WHERE id=?",(ident,)).fetchone()
             if not row or row["state"]!=old or row["digest"]!=digest or now>row["expires"]:raise ValueError("Invalid, expired or already used approval")
-            incident=self._incident(db,row["incident_id"])
+            incident=self._incident(db,row["incident_id"],now)
             payload=json.loads(row["payload"])
             if payload.get("episode_id")!=self._episode_id(db,row["incident_id"]):
                 raise ValueError("Alert episode changed; prepare a new plan")

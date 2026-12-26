@@ -62,6 +62,18 @@ with tempfile.TemporaryDirectory() as tmp:
             expect(page.locator("#detail")).to_contain_text("physical_qty")
             page.set_viewport_size({"width":390,"height":844})
             assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth"),"Horizontal overflow"
+            for kind,obj,value in [("order.created","ord",8000),("payment.succeeded","pi",8000),
+                                   ("order.cancelled","ord",None),("payment.refunded","pi",5000)]:
+                event=dict(id="caseB."+kind,kind=kind,ref="caseB",object_id=obj,
+                           source="orders" if kind.startswith("order.") else "payments")
+                if value is not None:
+                    event.update(amount=value,currency="USD")
+                engine.ingest(event)
+            engine.scan()
+            page.locator("#incident-search").fill("caseB")
+            page.locator("#rows tr").filter(has_text="caseB").click(timeout=10000)
+            expect(page.locator("#detail")).to_contain_text("Unrefunded balance $30.00")
+            expect(page.locator("#detail")).to_contain_text("Cancellation evidence · HOLD")
             assert not errors,errors
             browser.close()
     finally:stop.set();server.shutdown();server.server_close();thread.join()

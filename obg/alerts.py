@@ -12,7 +12,7 @@ class Alerts:
         with closing(self.e.db()) as db,db:
             db.execute("BEGIN IMMEDIATE")
             db.execute("""INSERT OR IGNORE INTO alerts(audit_seq,incident_id,kind,created)
-                SELECT seq,incident_id,action,at FROM audit WHERE action IN ('detected','reopened','resolved')""")
+                SELECT seq,incident_id,action,at FROM audit WHERE action IN ('detected','reopened','resolved','refund_escalated')""")
     def list(self):
         self.sync()
         with closing(self.e.db()) as db:

@@ -7,7 +7,10 @@ def snapshot(engine):
     now=int(time.time())
     with closing(engine.db()) as db:
         rows=[dict(r) for r in db.execute("SELECT * FROM incidents ORDER BY updated DESC,id")]
-        for r in rows:r["evidence"]=json.loads(r["evidence"])
+        from .refund_review import attach
+        for r in rows:
+            r["evidence"]=json.loads(r["evidence"])
+            attach(db,r,now)
         counts={r["kind"]:r["n"] for r in db.execute("SELECT kind,COUNT(*) AS n FROM events GROUP BY kind")}
         markers=list(db.execute("SELECT * FROM events WHERE kind IN ('source.heartbeat','source.coverage')"))
         return {"settlements":settlement.evaluate(db,now)[0],"operations":operations.evaluate(db,now)[0],"incidents":rows,"counts":counts,"events":sum(counts.values()),"sources":engine.source_state(markers,now),"alert_quality":engine._quality(db)}

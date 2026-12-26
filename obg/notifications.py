@@ -174,7 +174,8 @@ class Notifier:
                 start=db.execute("SELECT starts_after FROM notify_routes WHERE route_id=?",(rid,)).fetchone()[0]
                 # Uniqueness and durable watermark keep replay idempotent. Insert only
                 # bounded batches to avoid a giant transaction after a long outage.
-                rows=db.execute("""SELECT a.id FROM alerts a WHERE a.id>? AND NOT EXISTS(
+                rows=db.execute("""SELECT a.id FROM alerts a JOIN incidents i ON i.id=a.incident_id
+                   WHERE a.id>? AND (i.rule!='cancelled_paid' OR a.kind='refund_escalated') AND NOT EXISTS(
                    SELECT 1 FROM notify_deliveries d WHERE d.route_id=? AND d.alert_id=a.id)
                    ORDER BY a.id LIMIT 500""",(start,rid)).fetchall()
                 for row in rows:
@@ -192,8 +193,13 @@ class Notifier:
                 db.execute("UPDATE notify_deliveries SET status='dead',lease_until=NULL,claim=NULL,last_code='lease_expired',updated=? WHERE delivery_id=?",(now,r["delivery_id"]))
             row=db.execute("""SELECT d.*,a.kind,i.rule FROM notify_deliveries d JOIN alerts a ON a.id=d.alert_id
                 JOIN incidents i ON i.id=a.incident_id WHERE d.route_id=? AND d.attempts<? AND
+                (i.rule!='cancelled_paid' OR (i.state!='resolved' AND EXISTS(
+                SELECT 1 FROM refund_gate g JOIN refund_checks c ON c.seq=g.check_id
+                WHERE g.ref=i.ref AND g.alert_seq=a.audit_seq AND g.decision='ESCALATE'
+                AND c.observed<=? AND g.expires>=? AND g.check_id=(SELECT max(seq) FROM refund_checks WHERE ref=g.ref)
+                AND g.event_seq=(SELECT max(rowid) FROM events WHERE ref=g.ref)))) AND
                 ((d.status='pending' AND d.next_at<=?) OR (d.status='inflight' AND d.lease_until<=?))
-                ORDER BY d.alert_id LIMIT 1""",(rid,MAX_ATTEMPTS,now,now)).fetchone()
+                ORDER BY d.alert_id LIMIT 1""",(rid,MAX_ATTEMPTS,now,now,now,now)).fetchone()
             if not row:return None
             d=dict(row)
             if d["status"]=="inflight":db.execute("UPDATE notify_attempts SET finished=?,result='lease_expired' WHERE delivery_id=? AND attempt=? AND finished IS NULL",(now,d["delivery_id"],d["attempts"]))

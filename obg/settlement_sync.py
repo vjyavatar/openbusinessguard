@@ -23,7 +23,7 @@ class StripeReader:
         self.version=version
         self.opener=build_opener(NoRedirect())
     def get(self,path,params=None):
-        if not re.fullmatch(r"/v1/(account|payouts/po_[A-Za-z0-9]+|balance_transactions|refunds/re_[A-Za-z0-9]+|charges/ch_[A-Za-z0-9]+)",path):
+        if not re.fullmatch(r"/v1/(account|refunds|payment_intents/pi_[A-Za-z0-9]+|payouts/po_[A-Za-z0-9]+|balance_transactions|refunds/re_[A-Za-z0-9]+|charges/ch_[A-Za-z0-9]+)",path):
             raise ValueError("Unsupported Stripe GET path")
         url="https://api.stripe.com"+path+("?" + urlencode(params) if params else "")
         headers={"Authorization":"Bearer "+self.key}

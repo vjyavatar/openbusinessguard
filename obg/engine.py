@@ -56,6 +56,8 @@ class Engine:
             settlement.prepare_schema(db)
             operations.prepare_schema(db)
             split_tender.prepare_schema(db)
+            from .refund_review import prepare
+            prepare(db)
     def db(self):
         db = sqlite3.connect(self.path, timeout=10)
         db.row_factory = sqlite3.Row
@@ -136,6 +138,8 @@ class Engine:
             for r in rows:
                 if r["kind"] not in SOURCE_MARKERS:
                     grouped.setdefault(r["ref"],[]).append(r)
+            from . import refund_review
+            reports={}
             found={}
             authorized_splits={}
             def emit(rule, ref, evidence, amount=None, currency=None):
@@ -195,8 +199,11 @@ class Engine:
                         emit("amount_mismatch",ref,[p,o])
                 if orders and active and not all_fulfilled and not cancelled and covered("orders",min(r["received"] for r in orders)+self.config.fulfil_after):
                     emit("fulfilment_delay",ref,orders+active)
-                if cancelled and active:
-                    emit("cancelled_paid",ref,cancelled+active)
+                if cancelled and payments:
+                    report=refund_review.evaluate(db,ref,group,now,self.config.freshness)
+                    reports[ref]=report
+                    if (active or bad_refunds or report["decision"]=="ESCALATE") and report["decision"]!="MATCH":
+                        emit("cancelled_paid",ref,group,report["balance"],report["currency"])
             settlements,verdicts=settlement.evaluate(db,now)
             operational,ops_verdicts=operations.evaluate(db,now)
             verdicts.update(ops_verdicts)
@@ -219,6 +226,16 @@ class Engine:
                     if old["state"]=="reviewed":
                         # Only a resolved case can reopen as a new alert episode.
                         self.audit(db,key,"review_invalidated",now,"Changed evidence requires fresh review")
+                if rule=="cancelled_paid":
+                    report=reports[ref]
+                    decision=report["decision"]
+                    recommendation=decision+" — "+report["reason"]
+                    severity="high" if decision=="ESCALATE" else "medium"
+                    if old and old["recommendation"]!=recommendation and old["state"]=="reviewed":
+                        db.execute("UPDATE incidents SET state='open' WHERE id=?",(key,))
+                        self.audit(db,key,"review_invalidated",now,"Refund decision changed")
+                    db.execute("UPDATE incidents SET severity=?,recommendation=? WHERE id=?",(severity,recommendation,key))
+                    refund_review.record(self,db,key,ref,report,now)
             # Clear only with positive, rule-specific evidence; stale/missing data never clears a case.
             for key, old in existing.items():
                 if key in found or old["state"]=="resolved":
@@ -274,12 +291,31 @@ class Engine:
                     "fulfilment_delay":(bool(order_ids) and order_ids <= fulfilled_ids) or all_refunded,
                     "cancelled_paid":all_refunded,
                 }[old["rule"]]
+                if old["rule"]=="cancelled_paid" and old["ref"] in reports:
+                    report=reports[old["ref"]]
+                    if all_refunded and report["check_id"] and report["decision"]=="HOLD":
+                        # Do not clear a provider-backed discrepancy on a conflicting local update.
+                        refund_review.record(self,db,key,old["ref"],report,now)
+                        db.execute("""UPDATE incidents SET severity='medium', recommendation=?,amount=?,currency=?,
+                            evidence=? WHERE id=?""",("HOLD — "+report["reason"],report["balance"],report["currency"],
+                            json.dumps(sorted(e["id"] for e in group)),key))
+                        continue
+                    if all_refunded or report["decision"]=="MATCH":
+                        if all_refunded:
+                            report.update(decision="FULL",reason="Full cumulative refund recorded.")
+                        refund_review.record(self,db,key,old["ref"],report,now)
+                        db.execute("""UPDATE incidents SET state='resolved',amount=?,currency=?,evidence=?,
+                            recommendation=?,updated=? WHERE id=?""",(report["balance"],report["currency"],
+                            json.dumps(sorted(e["id"] for e in group)),report["reason"],now,key))
+                        self.audit(db,key,"resolved",now,report["reason"])
+                    continue
                 if clear:
                     db.execute("UPDATE incidents SET state='resolved',updated=? WHERE id=?",(now,key))
                     self.audit(db,key,"resolved",now,"Observed corrective business event; no provider mutation performed")
             result={"settlements":settlements,"operations":operational,"sources":sources,"alert_quality":self._quality(db),"events":len(rows),"incidents":[dict(r) for r in db.execute("SELECT * FROM incidents ORDER BY CASE state WHEN 'open' THEN 0 WHEN 'reviewed' THEN 1 ELSE 2 END, updated DESC,id")]}
             for r in result["incidents"]:
                 r["evidence"]=json.loads(r["evidence"])
+                refund_review.attach(db,r,now)
             return result
     def source_state(self,rows,now):
         """Heartbeat indicates liveness only; coverage is a trusted explicit cutoff.

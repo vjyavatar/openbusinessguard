@@ -10,6 +10,7 @@ import json,re,time,uuid
 from urllib.request import Request,build_opener,HTTPRedirectHandler
 from .settlement import validate,ident
 
+ORDER_CHECK="""query Cancellation($id:ID!){ shop { myshopifyDomain } order(id:$id){ id test currencyCode cancelledAt customAttributes { key value } } }"""
 PAYOUT="""query OBGReadPayout($filter:String!){
   shopifyPaymentsAccount { id payouts(first:2,query:$filter) {
     nodes { id legacyResourceId createdAt issuedAt externalTraceId net { amount currencyCode } status transactionType }
@@ -34,7 +35,7 @@ class ShopifyReader:
         self.url=f"https://{shop}/admin/api/{version}/graphql.json";self.token=token;self.version=version
         self.opener=build_opener(NoRedirect())
     def read(self,document,variables):
-        if document not in (PAYOUT,LEDGER):raise ValueError("Unsupported Shopify query")
+        if document not in (PAYOUT,LEDGER,ORDER_CHECK):raise ValueError("Unsupported Shopify query")
         headers={"X-Shopify-Access-Token":self.token,"Content-Type":"application/json"}
         with self.opener.open(Request(self.url,data=json.dumps({"query":document,"variables":variables}).encode(),headers=headers,method="POST"),timeout=30) as r:
             if r.headers.get("X-Shopify-API-Version")!=self.version:raise ValueError("Shopify API version differs from requested pin")

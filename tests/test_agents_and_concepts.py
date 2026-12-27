@@ -1,3 +1,5 @@
+from contextlib import redirect_stderr, redirect_stdout
+from io import StringIO
 import tempfile
 import time
 import unittest
@@ -12,6 +14,27 @@ from obg.recovery import Recovery
 
 
 class OBGAgentConceptTests(unittest.TestCase):
+    def test_harness_requires_existing_evidence_before_running(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            missing = root / "missing.db"
+            blank = root / "blank.db"
+            blank.touch()
+            empty = root / "empty.db"
+            Engine(str(empty), Config())
+            traces = root / "traces"
+            for args in ([str(missing)], [str(blank)], [str(empty)], [""], [str(missing), "--demo"]):
+                with self.subTest(args=args):
+                    out, err = StringIO(), StringIO()
+                    with redirect_stdout(out), redirect_stderr(err), self.assertRaises(SystemExit) as exc:
+                        harness_main(["--db", *args, "--trace-dir", str(traces)])
+                    self.assertEqual(exc.exception.code, 2)
+                    self.assertIn("--db", err.getvalue())
+                    self.assertEqual(out.getvalue(), "")
+            self.assertFalse(missing.exists())
+            self.assertEqual(blank.stat().st_size, 0)
+            self.assertFalse(traces.exists())
+
     def test_seven_literal_agents_execute_without_unapproved_dispatch(self):
         now = int(time.time())
         with tempfile.TemporaryDirectory() as tmp:

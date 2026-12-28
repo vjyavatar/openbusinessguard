@@ -3,6 +3,8 @@ from __future__ import annotations
 
 import argparse
 import json
+import sqlite3
+from contextlib import closing
 import tempfile
 import time
 from pathlib import Path
@@ -14,7 +16,7 @@ from .evals import run_evaluations
 
 def main(argv=None) -> int:
     p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument("--db", help="Path to OpenBusinessGuard SQLite database")
+    p.add_argument("--db", help="Existing OpenBusinessGuard SQLite database with events")
     p.add_argument("--demo", action="store_true", help="Run on a synthetic demo fixture")
     p.add_argument("--eval", action="store_true", help="Also run the evaluation suite")
     p.add_argument("--list-agents", action="store_true", help="List all literal runtime agents")
@@ -30,6 +32,21 @@ def main(argv=None) -> int:
     if args.list_traces:
         print(json.dumps({"traces": list_traces(args.trace_dir)}, indent=2))
         return 0
+
+    if args.db is not None:
+        if args.demo:
+            p.error("--demo cannot be combined with --db")
+        path = Path(args.db)
+        if not path.is_file():
+            p.error("--db must point to an existing OpenBusinessGuard database")
+        # Engine initializes missing tables. Check for evidence before it can write.
+        try:
+            with closing(sqlite3.connect(path.resolve().as_uri() + "?mode=ro", uri=True)) as db:
+                db.execute("SELECT id, rule, state, evidence FROM incidents LIMIT 0")
+                if db.execute("SELECT id, kind, source, ref, occurred FROM events LIMIT 1").fetchone() is None:
+                    p.error("--db contains no events to review")
+        except sqlite3.Error:
+            p.error("--db must be a readable OpenBusinessGuard database")
 
     output = {}
     if args.demo or (not args.db and not args.eval):

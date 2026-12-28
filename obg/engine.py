@@ -19,6 +19,7 @@ RULES = {
     "amount_mismatch": ("Order and payment amount mismatch", "high", "Check tax, discounts, partial payments and currency. Reconcile the records before any correction."),
     "fulfilment_delay": ("Fulfilment overdue", "medium", "Check fulfilment queue and outstanding stock. Assign the order for manual resolution."),
     "cancelled_paid": ("Cancelled order with unrefunded payment", "high", "Review the cancellation and refund policy; confirm the payment status before approving a refund."),
+    "payment_total_mismatch": ("Captured payments do not equal order total", "high", "Compare the outstanding captures with the order total. Authorized split tenders must match exactly; do not collect or refund automatically."),
 }
 RULES.update(settlement.SETTLEMENT_RULES)
 RULES.update(operations.OPERATIONS_RULES)
@@ -197,6 +198,12 @@ class Engine:
                     p,o=active[0],orders[-1]
                     if (p["amount"],p["currency"])!=(o["amount"],o["currency"]):
                         emit("amount_mismatch",ref,[p,o])
+                if len(active)>1 and len({r["object_id"] for r in orders})==1:
+                    o=orders[0]
+                    currs={r["currency"] for r in active}|{o["currency"]}
+                    paid=sum(outstanding(r) for r in active)
+                    if len(currs)!=1 or paid!=o["amount"]:
+                        emit("payment_total_mismatch",ref,[o]+active,abs(paid-o["amount"]) if len(currs)==1 else None,o["currency"] if len(currs)==1 else None)
                 if orders and active and not all_fulfilled and not cancelled and covered("orders",min(r["received"] for r in orders)+self.config.fulfil_after):
                     emit("fulfilment_delay",ref,orders+active)
                 if cancelled and payments:
@@ -259,7 +266,7 @@ class Engine:
                         self.audit(db,key,"resolved",now,"Positive settlement reconciliation evidence; no provider mutation")
                     continue
                 authorization=authorized_splits.get(old["ref"])
-                if authorization and old["rule"] in {"duplicate_payment","amount_mismatch"}:
+                if authorization and old["rule"] in {"duplicate_payment","amount_mismatch","payment_total_mismatch"}:
                     db.execute("UPDATE incidents SET state='resolved',updated=? WHERE id=?",(now,key))
                     self.audit(db,key,"resolved",now,"Verified exact checkout split allocation "+authorization)
                     continue
@@ -273,6 +280,28 @@ class Engine:
                     p["kind"]=="payment.succeeded" and p["object_id"]==obj and (r["currency"]!=p["currency"] or r["amount"]>p["amount"]) for p in group) for r in group)}
                 pids={r["object_id"] for r in group if r["kind"]=="payment.succeeded"}
                 all_refunded=bool(pids) and pids <= refund_ids
+                created={}
+                for r in group:
+                    if r["kind"]=="order.created":
+                        created.setdefault(r["object_id"],r)
+                captured={}
+                for r in sorted((x for x in group if x["kind"]=="payment.succeeded"),key=lambda r:(r["received"],r["occurred"],r["id"])):
+                    captured.setdefault(r["object_id"],r)
+                refunded={}
+                for r in group:
+                    if r["kind"]=="payment.refunded":
+                        prior=refunded.get(r["object_id"])
+                        if prior is None or r["amount"]>prior["amount"]:
+                            refunded[r["object_id"]]=r
+                outstanding_pays=[r for key,r in captured.items() if key not in refunded or refunded[key]["amount"]!=r["amount"] or refunded[key]["currency"]!=r["currency"]]
+                paid_total=0
+                pay_currencies=set()
+                for r in outstanding_pays:
+                    refund=refunded.get(r["object_id"])
+                    paid_total += r["amount"]-refund["amount"] if refund and refund["currency"]==r["currency"] and refund["amount"]<=r["amount"] else r["amount"]
+                    pay_currencies.add(r["currency"])
+                order_row=next(iter(created.values()),None)
+                totals_match=bool(order_row) and len(created)==1 and outstanding_pays and pay_currencies=={order_row["currency"]} and paid_total==order_row["amount"]
                 # Check the exact required order; unrelated cancellations never clear it.
                 required_ids={r["object_id"] for r in group if r["kind"]=="order.payment_required"}
                 cancelled_ids={r["object_id"] for r in group if r["kind"]=="order.cancelled"}
@@ -285,6 +314,7 @@ class Engine:
                     "missing_order":bool(kinds & {"order.created","order.fulfilled","order.cancelled"}) or all_refunded,
                     "duplicate_payment":bool(refund_ids) and len(pids-refund_ids)<=1,
                     "amount_mismatch":all_refunded,
+                    "payment_total_mismatch":all_refunded or totals_match or len(outstanding_pays)<=1,
                     "fulfilment_delay":(bool(order_ids) and order_ids <= fulfilled_ids) or all_refunded,
                     "cancelled_paid":all_refunded,
                 }[old["rule"]]

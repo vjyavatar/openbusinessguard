@@ -1,6 +1,6 @@
 # Operational evidence contract (v0.6.0)
 
-83 operational checks complement the 17 existing commerce/refund/settlement rules. They are read-only observations in the existing single-business local dashboard, MCP status/inspection, per-rule review and human-approved reconciliation queue. They do not execute approvals, cancellations, orders, refunds, stock updates or financial transfers.
+93 operational checks complement the 18 existing commerce/refund/settlement rules. They are read-only observations in the existing single-business local dashboard, MCP status/inspection, per-rule review and human-approved reconciliation queue. They do not execute approvals, cancellations, orders, refunds, stock updates or financial transfers.
 
 ## Import API and trust model
 
@@ -256,7 +256,7 @@ openbusinessguard scenarios --search inventory
 openbusinessguard --demo
 openbusinessguard resilience
 ```
-Click Load operations demo on the local dashboard for 83 synthetic examples. It is blocked in live ingestion mode. Do not point demo mode at a live database. Golden examples and corrective observations are in `obg/ops_examples.py`; the automated suite verifies every new rule. The sample inputs do not establish actual provider/customer data. Current connector support does not imply a native live connector for each of these profiles; a trusted importer is required. Full provider acceptance, external security review, production load and live accuracy remain open.
+Click Load operations demo on the local dashboard for 93 synthetic examples. It is blocked in live ingestion mode. Do not point demo mode at a live database. Golden examples and corrective observations are in `obg/ops_examples.py`; the automated suite verifies every new rule. The sample inputs do not establish actual provider/customer data. Current connector support does not imply a native live connector for each of these profiles; a trusted importer is required. Full provider acceptance, external security review, production load and live accuracy remain open.
 
 ## v0.8 expanded operational profile reference
 
@@ -316,3 +316,13 @@ Types: B explicit boolean; N nonnegative integer; S signed integer; T integer ep
 | `ops_batch_count_mismatch` | `batch_reconcile` | manifest_comparable: bool, source_count: nonnegative, committed_count: nonnegative | source_count, committed_count |
 | `ops_duplicate_execution` | `execution_group` | exclusive_execution: bool, successful_execution_ids: ids | Single coherent record |
 | `ops_dead_letter_overdue` | `dead_letter` | review_required: bool, reviewed: bool, review_due: time | Single coherent record |
+| `ops_partial_fulfilment_overdue` | `order_fulfilment` | fulfilment_required: bool, ordered_qty: nonnegative, fulfilled_qty: nonnegative, fulfilment_due: time | ordered_qty, fulfilled_qty |
+| `ops_fulfilment_qty_excess` | `order_fulfilment` | fulfilment_comparable: bool, ordered_qty: nonnegative, fulfilled_qty: nonnegative | ordered_qty, fulfilled_qty |
+| `ops_split_fulfilment_qty_mismatch` | `split_fulfilment` | split_complete: bool, order_qty: nonnegative, allocated_qty: nonnegative | order_qty, allocated_qty |
+| `ops_chargeback_ledger_missing` | `chargeback_ledger` | ledger_complete: bool, chargeback_finalized: bool, debit_amount: nonnegative, ledger_debit_amount: nonnegative, currency: currency | debit_amount, ledger_debit_amount |
+| `ops_chargeback_amount_mismatch` | `chargeback_ledger` | amount_comparable: bool, case_amount: nonnegative, ledger_amount: nonnegative, currency: currency | case_amount, ledger_amount |
+| `ops_chargeback_reversal_missing` | `chargeback_reversal` | reversal_required: bool, reversal_posted: bool, reversal_due: time, currency: currency | reversal_posted, reversal_due |
+| `ops_refund_reversal_unrecorded` | `refund_reversal` | reversal_confirmed: bool, cumulative_refunded: nonnegative, expected_after_reversal: nonnegative, currency: currency | cumulative_refunded, expected_after_reversal |
+| `ops_revised_order_underpaid` | `order_revision` | revision_comparable: bool, order_open: bool, revised_total: nonnegative, captured_net: nonnegative, currency: currency | revised_total, captured_net |
+| `ops_revised_order_overpaid` | `order_revision` | revision_comparable: bool, order_open: bool, revised_total: nonnegative, captured_net: nonnegative, currency: currency | revised_total, captured_net |
+| `ops_return_refund_overdue` | `return_refund` | refund_required: bool, received: bool, expected_refund: nonnegative, refunded_amount: nonnegative, refund_due: time, currency: currency | expected_refund, refunded_amount |

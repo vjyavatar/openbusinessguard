@@ -51,7 +51,7 @@ class SplitTenderTests(unittest.TestCase):
         self.event("B", 300, eid="replay")
         self.assertFalse(self.active())
         self.event("C", 1)
-        self.assertEqual(self.active(), {"duplicate_payment"})
+        self.assertEqual(self.active(), {"duplicate_payment", "payment_total_mismatch"})
 
     def test_missing_order_or_multiple_orders(self):
         record(self.e, self.snapshot, now=100)
@@ -97,7 +97,7 @@ class SplitTenderTests(unittest.TestCase):
         self.event("A", 100, "payment.refunded", eid="refund")
         self.assertIn("duplicate_payment", self.active())
         self.event("O", None, "order.cancelled", eid="cancel")
-        self.assertEqual(self.active(), {"cancelled_paid", "duplicate_payment"})
+        self.assertEqual(self.active(), {"cancelled_paid", "duplicate_payment", "payment_total_mismatch"})
         self.event("A", 900, "payment.refunded", eid="full")
         self.assertEqual(self.active(), {"cancelled_paid", "amount_mismatch"})
 

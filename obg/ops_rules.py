@@ -186,6 +186,8 @@ add("ops_workflow_stalled","workflow","workflow_run","Running business workflow 
 
 from .ops_expanded import register
 register(add,B,N,S,T,C,D,enum,delayed)
+from .ops_ecommerce import register as register_ecommerce
+register_ecommerce(add,B,N,S,T,C,D,enum,delayed)
 
 # Single schema per domain record. Inconsistent declarations fail at startup.
 SCHEMAS={}

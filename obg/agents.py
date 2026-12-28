@@ -397,7 +397,10 @@ class EvaluatorAgent(BaseOBGAgent):
         metrics = {"detection_rate": None, "false_positives": 0, "precision": None, "recall": None}
         if isinstance(expected, dict):
             actual_pairs = {(i["ref"], i["rule"]) for i in incidents if i["state"] == "open"}
-            exp_pairs = set(expected.items())
+            exp_pairs = set()
+            for ref, rules in expected.items():
+                for rule in ((rules,) if isinstance(rules, str) else rules):
+                    exp_pairs.add((ref, rule))
             tp = len(actual_pairs & exp_pairs)
             fp = len(actual_pairs - exp_pairs)
             fn = len(exp_pairs - actual_pairs)

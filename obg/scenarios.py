@@ -6,7 +6,7 @@ from .ops_rules import RULES as OP_RULES
 
 # Groups describe input evidence, not claims of integration certification.
 GROUPS={
-    "commerce": ("missing_order","duplicate_payment","amount_mismatch","fulfilment_delay","cancelled_paid","missing_prepaid_payment"),
+    "commerce": ("missing_order","duplicate_payment","amount_mismatch","payment_total_mismatch","fulfilment_delay","cancelled_paid","missing_prepaid_payment"),
     "refunds": ("refund_without_payment","refund_integrity"),
     "settlement": tuple(k for k in RULES if k.startswith("settlement_")),
 }

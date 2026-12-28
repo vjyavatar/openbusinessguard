@@ -279,6 +279,7 @@ class DeveloperAgent(BaseOBGAgent):
         inv_created = inv.run_once(limit=50)
         rec = Recovery(eng)
         proposals = []
+        proposal_failures = []
         investigations = []
         for inc in scan["incidents"]:
             if inc["state"] != "open":
@@ -296,8 +297,13 @@ class DeveloperAgent(BaseOBGAgent):
                 try:
                     prop = rec.propose(inc["id"], now=ctx["now"])
                     proposals.append({"id": prop["id"], "incident_id": inc["id"], "state": prop["state"], "digest": prop["digest"][:12]})
-                except Exception:
-                    pass
+                except Exception as exc:
+                    # A failed proposal must stay visible, with its reason.
+                    proposal_failures.append({
+                        "incident_id": inc["id"],
+                        "rule": inc["rule"],
+                        "reason": f"{type(exc).__name__}: {exc}"[:200],
+                    })
         ctx["scan"] = scan
         ctx["input_refs"] = [i["ref"] for i in scan["incidents"][:10]] or ctx.get("input_refs", [])
         gw = gateway.invoke(
@@ -311,7 +317,9 @@ class DeveloperAgent(BaseOBGAgent):
             "open_incidents": sum(1 for i in scan["incidents"] if i["state"] == "open"),
             "investigations_created": inv_created,
             "proposals_drafted": proposals,
+            "proposals_failed": proposal_failures,
             "money_actions_dispatched": 0,
+            "money_actions_dispatched_note": "Constant by design: this agent never approves or dispatches. The QA engineer measures dispatches from recovery state.",
             "investigations": investigations[:20],
             "gateway_cache": gw["cache"],
         }

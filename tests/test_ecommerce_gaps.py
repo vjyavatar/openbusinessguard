@@ -34,7 +34,7 @@ NEW_OPS = {
     ),
     "ops_chargeback_amount_mismatch": (
         "chargeback_ledger",
-        dict(amount_comparable=True, case_amount=5000, ledger_amount=4500, currency="USD"),
+        dict(amount_comparable=True, chargeback_finalized=True, case_amount=5000, ledger_amount=4500, currency="USD"),
         dict(ledger_amount=5000),
     ),
     "ops_chargeback_reversal_missing": (
@@ -104,7 +104,7 @@ class EcommerceGapTests(unittest.TestCase):
                 ledger_complete=False, chargeback_finalized=True, debit_amount=5000, ledger_debit_amount=0, currency="USD"
             ),
             "ops_chargeback_amount_mismatch": dict(
-                amount_comparable=False, case_amount=5000, ledger_amount=4500, currency="USD"
+                amount_comparable=False, chargeback_finalized=True, case_amount=5000, ledger_amount=4500, currency="USD"
             ),
             "ops_refund_reversal_unrecorded": dict(
                 reversal_confirmed=False, cumulative_refunded=5000, expected_after_reversal=0, currency="USD"
@@ -191,7 +191,35 @@ class EcommerceGapTests(unittest.TestCase):
         self.assertEqual(self.rules(T + 1)["payment_total_mismatch"]["state"], "resolved")
         self.event("payment.refunded", "rf-p3", T + 2, obj="P3", amount=200)
         self.event("payment.refunded", "rf-p2", T + 2, obj="P2", amount=400)
-        self.assertEqual(self.rules(T + 2)["payment_total_mismatch"]["state"], "resolved")
+        self.assertEqual(self.rules(T + 2)["payment_total_mismatch"]["state"], "open")
+        self.assertEqual(self.rules(T + 2)["payment_total_mismatch"]["amount"], 600)
+
+    def test_multi_capture_refunds_cannot_hide_remaining_underpayment(self):
+        self.event("order.created", "o", T, amount=1000)
+        self.event("payment.succeeded", "p1", T, obj="A", amount=1000)
+        self.event("payment.succeeded", "p2", T, obj="B", amount=200)
+        self.assertEqual(self.rules()["payment_total_mismatch"]["state"], "open")
+        self.event("payment.refunded", "ra", T + 1, obj="A", amount=200)
+        self.event("payment.refunded", "rb", T + 2, obj="B", amount=200)
+        found = self.rules(T + 2)
+        self.assertEqual(found["payment_total_mismatch"]["state"], "open")
+        self.assertEqual(found["payment_total_mismatch"]["amount"], 200)
+        self.assertNotIn("amount_mismatch", found)
+
+    def test_unfinalized_chargeback_amount_stays_unknown(self):
+        facts = dict(
+            amount_comparable=True,
+            chargeback_finalized=False,
+            case_amount=5000,
+            ledger_amount=0,
+            currency="USD",
+        )
+        operations.ingest(
+            self.engine,
+            observation("cb-open", "chargeback_ledger", facts, T, "cb-unfinalized"),
+            T,
+        )
+        self.assertNotIn("ops_chargeback_amount_mismatch", self.rules())
 
 
 def _rule_test(key, kind, bad, fix):

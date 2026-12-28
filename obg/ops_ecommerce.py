@@ -74,8 +74,8 @@ def register(add, B, N, S, T, C, D, enum, delayed):
         "chargeback_ledger",
         "Chargeback case amount differs from ledger debit",
         "Compare the finalized chargeback case amount with the settlement ledger debit in the same currency.",
-        {"amount_comparable": B, "case_amount": N, "ledger_amount": N, "currency": C},
-        lambda f, t: when(f["amount_comparable"], f["case_amount"] != f["ledger_amount"]),
+        {"amount_comparable": B, "chargeback_finalized": B, "case_amount": N, "ledger_amount": N, "currency": C},
+        lambda f, t: when(f["amount_comparable"] and f["chargeback_finalized"], f["case_amount"] != f["ledger_amount"]),
         ("case_amount", "ledger_amount"),
     )
     add(

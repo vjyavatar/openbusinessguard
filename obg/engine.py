@@ -198,12 +198,12 @@ class Engine:
                     p,o=active[0],orders[-1]
                     if (p["amount"],p["currency"])!=(o["amount"],o["currency"]):
                         emit("amount_mismatch",ref,[p,o])
-                if len(active)>1 and len({r["object_id"] for r in orders})==1:
+                if len(payments)>1 and len({r["object_id"] for r in orders})==1:
                     o=orders[0]
-                    currs={r["currency"] for r in active}|{o["currency"]}
+                    currs={r["currency"] for r in active}|{o["currency"]} if active else {o["currency"]}
                     paid=sum(outstanding(r) for r in active)
-                    if len(currs)!=1 or paid!=o["amount"]:
-                        emit("payment_total_mismatch",ref,[o]+active,abs(paid-o["amount"]) if len(currs)==1 else None,o["currency"] if len(currs)==1 else None)
+                    if active and (len(currs)!=1 or paid!=o["amount"]):
+                        emit("payment_total_mismatch",ref,[o]+list(payments.values()),abs(paid-o["amount"]) if len(currs)==1 else None,o["currency"] if len(currs)==1 else None)
                 if orders and active and not all_fulfilled and not cancelled and covered("orders",min(r["received"] for r in orders)+self.config.fulfil_after):
                     emit("fulfilment_delay",ref,orders+active)
                 if cancelled and payments:
@@ -302,6 +302,7 @@ class Engine:
                     pay_currencies.add(r["currency"])
                 order_row=next(iter(created.values()),None)
                 totals_match=bool(order_row) and len(created)==1 and outstanding_pays and pay_currencies=={order_row["currency"]} and paid_total==order_row["amount"]
+                multi_capture=len(captured)>1
                 # Check the exact required order; unrelated cancellations never clear it.
                 required_ids={r["object_id"] for r in group if r["kind"]=="order.payment_required"}
                 cancelled_ids={r["object_id"] for r in group if r["kind"]=="order.cancelled"}
@@ -314,7 +315,7 @@ class Engine:
                     "missing_order":bool(kinds & {"order.created","order.fulfilled","order.cancelled"}) or all_refunded,
                     "duplicate_payment":bool(refund_ids) and len(pids-refund_ids)<=1,
                     "amount_mismatch":all_refunded,
-                    "payment_total_mismatch":all_refunded or totals_match or len(outstanding_pays)<=1,
+                    "payment_total_mismatch":all_refunded or totals_match or not multi_capture,
                     "fulfilment_delay":(bool(order_ids) and order_ids <= fulfilled_ids) or all_refunded,
                     "cancelled_paid":all_refunded,
                 }[old["rule"]]

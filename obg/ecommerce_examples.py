@@ -37,7 +37,7 @@ def cases(t):
         (
             "ops_chargeback_amount_mismatch",
             "chargeback_ledger",
-            dict(amount_comparable=True, case_amount=5000, ledger_amount=4500, currency="USD"),
+            dict(amount_comparable=True, chargeback_finalized=True, case_amount=5000, ledger_amount=4500, currency="USD"),
             dict(ledger_amount=5000),
         ),
         (

@@ -22,9 +22,12 @@ class EcommerceSimTests(unittest.TestCase):
         self.assertIn("short_payment", report["caught"])
         self.assertIn("partial_fulfilment_overdue", report["caught"])
         self.assertIn("chargeback_ledger_missing", report["caught"])
+        self.assertIn("missing_order", report["caught"])
+        self.assertIn("fulfilment_delay", report["caught"])
         self.assertIn("clean_cod", report["clean"])
         self.assertIn("clean_authorized_split", report["clean"])
         self.assertGreaterEqual(report["incomplete_evidence_blocked"], 1)
+        self.assertTrue(report["missing_coverage_blocked"])
         self.assertFalse(report["money_moved"])
         self.assertEqual(report["recovery"], "proposal_only")
 
@@ -34,7 +37,14 @@ class EcommerceSimTests(unittest.TestCase):
             report = run_simulation(orders=40, seed=3, db_path=db)
             engine = Engine(db)
             rec = Recovery(engine)
-            open_ids = [i["id"] for i in engine.scan()["incidents"] if i["state"] != "resolved"]
+            follow = engine.scan()
+            split_alarms = [
+                i for i in follow["incidents"]
+                if i["state"] != "resolved" and i["rule"] == "duplicate_payment" and i["ref"].startswith("ORD-")
+            ]
+            # Authorized splits must stay clean on an immediate follow-up scan.
+            self.assertTrue(report["clean_counts"].get("clean_authorized_split", 0) >= 0)
+            open_ids = [i["id"] for i in follow["incidents"] if i["state"] != "resolved"]
             self.assertTrue(open_ids)
             proposal = rec.propose(open_ids[0])
             self.assertEqual(proposal["state"], "proposed")

@@ -320,7 +320,7 @@ Types: B explicit boolean; N nonnegative integer; S signed integer; T integer ep
 | `ops_fulfilment_qty_excess` | `order_fulfilment` | fulfilment_comparable: bool, ordered_qty: nonnegative, fulfilled_qty: nonnegative | ordered_qty, fulfilled_qty |
 | `ops_split_fulfilment_qty_mismatch` | `split_fulfilment` | split_complete: bool, order_qty: nonnegative, allocated_qty: nonnegative | order_qty, allocated_qty |
 | `ops_chargeback_ledger_missing` | `chargeback_ledger` | ledger_complete: bool, chargeback_finalized: bool, debit_amount: nonnegative, ledger_debit_amount: nonnegative, currency: currency | debit_amount, ledger_debit_amount |
-| `ops_chargeback_amount_mismatch` | `chargeback_ledger` | amount_comparable: bool, case_amount: nonnegative, ledger_amount: nonnegative, currency: currency | case_amount, ledger_amount |
+| `ops_chargeback_amount_mismatch` | `chargeback_ledger` | amount_comparable: bool, chargeback_finalized: bool, case_amount: nonnegative, ledger_amount: nonnegative, currency: currency | case_amount, ledger_amount |
 | `ops_chargeback_reversal_missing` | `chargeback_reversal` | reversal_required: bool, reversal_posted: bool, reversal_due: time, currency: currency | reversal_posted, reversal_due |
 | `ops_refund_reversal_unrecorded` | `refund_reversal` | reversal_confirmed: bool, cumulative_refunded: nonnegative, expected_after_reversal: nonnegative, currency: currency | cumulative_refunded, expected_after_reversal |
 | `ops_revised_order_underpaid` | `order_revision` | revision_comparable: bool, order_open: bool, revised_total: nonnegative, captured_net: nonnegative, currency: currency | revised_total, captured_net |

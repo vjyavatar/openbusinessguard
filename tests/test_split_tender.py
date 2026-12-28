@@ -99,7 +99,7 @@ class SplitTenderTests(unittest.TestCase):
         self.event("O", None, "order.cancelled", eid="cancel")
         self.assertEqual(self.active(), {"cancelled_paid", "duplicate_payment", "payment_total_mismatch"})
         self.event("A", 900, "payment.refunded", eid="full")
-        self.assertEqual(self.active(), {"cancelled_paid", "amount_mismatch"})
+        self.assertEqual(self.active(), {"cancelled_paid", "amount_mismatch", "payment_total_mismatch"})
 
     def test_payment_required_is_incompatible(self):
         self.sale()

@@ -10,6 +10,7 @@ from __future__ import annotations
 import argparse
 import json
 import tempfile
+import time
 from pathlib import Path
 
 from .engine import Config, Engine
@@ -18,11 +19,11 @@ from .ops_examples import observation
 from .split_tender import record as record_split
 
 ACCOUNT = "sim-store"
-T0 = 100_000
-SCAN_AT = T0 + 80
-# Quantity rules own partial-fulfilment timing; keep the binary event deadline
-# beyond this isolated scan so in-progress splits are not false fulfilment delays.
-CONFIG = Config(missing_after=10, fulfil_after=10_000, freshness=300)
+# Defaults are overwritten per run so split-tender freshness stays current for a
+# later harness scan. Tests may still read CONFIG after a run.
+t0 = 100_000
+scan_at = t0 + 80
+CONFIG = Config(missing_after=10, fulfil_after=20, freshness=300)
 
 FAULTS = (
     "short_payment",
@@ -46,6 +47,10 @@ FAULTS = (
     "return_refund_overdue",
     "dispute_refund_overlap",
     "settlement_payout_mismatch",
+    "missing_order",
+    "refund_integrity",
+    "fulfilment_delay",
+    "settlement_bank_mismatch",
 )
 CLEAN = (
     "clean_prepaid",
@@ -58,8 +63,9 @@ CLEAN = (
     "clean_chargeback_reversed",
     "clean_revised_order",
     "clean_settlement",
+    "clean_matched_fulfilment",
 )
-INCOMPLETE = ("incomplete_chargeback_ledger",)
+INCOMPLETE = ("incomplete_chargeback_ledger", "incomplete_partial_fulfilment")
 
 EXPECTED = {
     "short_payment": {"amount_mismatch"},
@@ -83,6 +89,10 @@ EXPECTED = {
     "return_refund_overdue": {"ops_return_refund_overdue"},
     "dispute_refund_overlap": {"ops_dispute_refund_overlap"},
     "settlement_payout_mismatch": {"settlement_payout_mismatch"},
+    "missing_order": {"missing_order"},
+    "refund_integrity": {"refund_integrity"},
+    "fulfilment_delay": {"fulfilment_delay"},
+    "settlement_bank_mismatch": {"settlement_bank_mismatch"},
 }
 
 
@@ -173,11 +183,13 @@ def _settlement_records(payout, observed, payout_amount, ledger_net, bank_amount
     ]
 
 
-def _case(index, name):
+def _case(index, name, clock_t0=None, clock_scan=None):
+    t0 = globals()["t0"] if clock_t0 is None else clock_t0
+    scan_at = globals()["scan_at"] if clock_scan is None else clock_scan
     ref = f"ORD-{index:04d}"
     oid = f"O-{index:04d}"
     pay = f"P-{index:04d}"
-    t = T0 + (index % 20)
+    t = t0 + (index % 20)
     events = []
     ops = []
     splits = []
@@ -251,10 +263,10 @@ def _case(index, name):
                     fulfilment_required=True,
                     ordered_qty=4,
                     fulfilled_qty=1,
-                    fulfilment_due=T0 + 10,
+                    fulfilment_due=t0 + 10,
                     fulfilment_comparable=True,
                 ),
-                SCAN_AT,
+                scan_at,
             )
         )
         refs.add(f"order_fulfilment:{ACCOUNT}:{ref}")
@@ -270,10 +282,10 @@ def _case(index, name):
                     fulfilment_required=False,
                     ordered_qty=2,
                     fulfilled_qty=5,
-                    fulfilment_due=SCAN_AT + 50,
+                    fulfilment_due=scan_at + 50,
                     fulfilment_comparable=True,
                 ),
-                SCAN_AT,
+                scan_at,
             )
         )
         refs.add(f"order_fulfilment:{ACCOUNT}:{ref}")
@@ -282,7 +294,7 @@ def _case(index, name):
         paid(1000)
         fulfil()
         ops.append(
-            _ops(ref, "split_fulfilment", dict(split_complete=True, order_qty=6, allocated_qty=4), SCAN_AT)
+            _ops(ref, "split_fulfilment", dict(split_complete=True, order_qty=6, allocated_qty=4), scan_at)
         )
         refs.add(f"split_fulfilment:{ACCOUNT}:{ref}")
     elif name == "chargeback_ledger_missing":
@@ -303,7 +315,7 @@ def _case(index, name):
                     ledger_amount=0,
                     currency="USD",
                 ),
-                SCAN_AT,
+                scan_at,
             )
         )
         refs.add(f"chargeback_ledger:{ACCOUNT}:{ref}")
@@ -315,8 +327,8 @@ def _case(index, name):
             _ops(
                 ref,
                 "chargeback_reversal",
-                dict(reversal_required=True, reversal_posted=False, reversal_due=T0 + 10, currency="USD"),
-                SCAN_AT,
+                dict(reversal_required=True, reversal_posted=False, reversal_due=t0 + 10, currency="USD"),
+                scan_at,
             )
         )
         refs.add(f"chargeback_reversal:{ACCOUNT}:{ref}")
@@ -338,7 +350,7 @@ def _case(index, name):
                     ledger_amount=4500,
                     currency="USD",
                 ),
-                SCAN_AT,
+                scan_at,
             )
         )
         refs.add(f"chargeback_ledger:{ACCOUNT}:{ref}")
@@ -356,7 +368,7 @@ def _case(index, name):
                     expected_after_reversal=0,
                     currency="USD",
                 ),
-                SCAN_AT,
+                scan_at,
             )
         )
         refs.add(f"refund_reversal:{ACCOUNT}:{ref}")
@@ -375,7 +387,7 @@ def _case(index, name):
                     captured_net=10000,
                     currency="USD",
                 ),
-                SCAN_AT,
+                scan_at,
             )
         )
         refs.add(f"order_revision:{ACCOUNT}:{ref}")
@@ -394,7 +406,7 @@ def _case(index, name):
                     captured_net=10000,
                     currency="USD",
                 ),
-                SCAN_AT,
+                scan_at,
             )
         )
         refs.add(f"order_revision:{ACCOUNT}:{ref}")
@@ -411,10 +423,10 @@ def _case(index, name):
                     received=True,
                     expected_refund=2500,
                     refunded_amount=0,
-                    refund_due=T0 + 10,
+                    refund_due=t0 + 10,
                     currency="USD",
                 ),
-                SCAN_AT,
+                scan_at,
             )
         )
         refs.add(f"return_refund:{ACCOUNT}:{ref}")
@@ -432,7 +444,7 @@ def _case(index, name):
                     overlapping_refund=2500,
                     currency="USD",
                 ),
-                SCAN_AT,
+                scan_at,
             )
         )
         refs.add(f"dispute_refund:{ACCOUNT}:{ref}")
@@ -441,7 +453,7 @@ def _case(index, name):
         paid(10000)
         fulfil()
         payout = f"PO-{index:04d}"
-        settlements.extend(_settlement_records(payout, SCAN_AT, 9000, 9700, 9000, mismatch=True))
+        settlements.extend(_settlement_records(payout, scan_at, 9000, 9700, 9000, mismatch=True))
         refs.add(f"stripe:{ACCOUNT}:{payout}")
     elif name == "clean_prepaid":
         order(1000)
@@ -462,7 +474,7 @@ def _case(index, name):
                 "source": "checkout_ledger",
                 "ref": ref,
                 "order_id": oid,
-                "observed": SCAN_AT,
+                "observed": scan_at,
                 "authorized": True,
                 "allocations": [
                     {"capture_id": pay + "-A", "amount": 900, "currency": "USD"},
@@ -480,7 +492,7 @@ def _case(index, name):
         paid(1000)
         fulfil()
         ops.append(
-            _ops(ref, "split_fulfilment", dict(split_complete=True, order_qty=6, allocated_qty=6), SCAN_AT)
+            _ops(ref, "split_fulfilment", dict(split_complete=True, order_qty=6, allocated_qty=6), scan_at)
         )
         ops.append(
             _ops(
@@ -490,14 +502,15 @@ def _case(index, name):
                     fulfilment_required=True,
                     ordered_qty=6,
                     fulfilled_qty=6,
-                    fulfilment_due=T0 + 10,
+                    fulfilment_due=t0 + 10,
                     fulfilment_comparable=True,
                 ),
-                SCAN_AT,
+                scan_at,
             )
         )
         refs.update({f"split_fulfilment:{ACCOUNT}:{ref}", f"order_fulfilment:{ACCOUNT}:{ref}"})
     elif name == "clean_partial_in_progress":
+        t = scan_at - 5
         order(1000)
         paid(1000)
         ops.append(
@@ -508,10 +521,10 @@ def _case(index, name):
                     fulfilment_required=True,
                     ordered_qty=4,
                     fulfilled_qty=1,
-                    fulfilment_due=SCAN_AT + 40,
+                    fulfilment_due=scan_at + 40,
                     fulfilment_comparable=True,
                 ),
-                SCAN_AT,
+                scan_at,
             )
         )
         refs.add(f"order_fulfilment:{ACCOUNT}:{ref}")
@@ -529,10 +542,10 @@ def _case(index, name):
                     received=True,
                     expected_refund=2500,
                     refunded_amount=2500,
-                    refund_due=T0 + 10,
+                    refund_due=t0 + 10,
                     currency="USD",
                 ),
-                SCAN_AT,
+                scan_at,
             )
         )
         refs.add(f"return_refund:{ACCOUNT}:{ref}")
@@ -554,15 +567,15 @@ def _case(index, name):
                     ledger_amount=5000,
                     currency="USD",
                 ),
-                SCAN_AT,
+                scan_at,
             )
         )
         ops.append(
             _ops(
                 ref,
                 "chargeback_reversal",
-                dict(reversal_required=True, reversal_posted=True, reversal_due=T0 + 10, currency="USD"),
-                SCAN_AT,
+                dict(reversal_required=True, reversal_posted=True, reversal_due=t0 + 10, currency="USD"),
+                scan_at,
             )
         )
         refs.update({f"chargeback_ledger:{ACCOUNT}:{ref}", f"chargeback_reversal:{ACCOUNT}:{ref}"})
@@ -581,7 +594,7 @@ def _case(index, name):
                     captured_net=10000,
                     currency="USD",
                 ),
-                SCAN_AT,
+                scan_at,
             )
         )
         refs.add(f"order_revision:{ACCOUNT}:{ref}")
@@ -590,8 +603,29 @@ def _case(index, name):
         paid(10000)
         fulfil()
         payout = f"PO-{index:04d}"
-        settlements.extend(_settlement_records(payout, SCAN_AT, 9700, 9700, 9700, mismatch=False))
+        settlements.extend(_settlement_records(payout, scan_at, 9700, 9700, 9700, mismatch=False))
         refs.add(f"stripe:{ACCOUNT}:{payout}")
+    elif name == "missing_order":
+        paid(4200)
+    elif name == "refund_integrity":
+        order(5000)
+        paid(5000)
+        events.append(_event(f"{ref}-rf", "payment.refunded", ref, pay, t + 3, 5500))
+        fulfil()
+    elif name == "fulfilment_delay":
+        order(1000)
+        paid(1000)
+    elif name == "settlement_bank_mismatch":
+        order(10000)
+        paid(10000)
+        fulfil()
+        payout = f"PO-{index:04d}"
+        settlements.extend(_settlement_records(payout, scan_at, 9700, 9700, 9000, mismatch=False))
+        refs.add(f"stripe:{ACCOUNT}:{payout}")
+    elif name == "clean_matched_fulfilment":
+        order(1000)
+        paid(1000)
+        fulfil()
     elif name == "incomplete_chargeback_ledger":
         order(5000)
         paid(5000)
@@ -610,11 +644,31 @@ def _case(index, name):
                     ledger_amount=0,
                     currency="USD",
                 ),
-                SCAN_AT,
+                scan_at,
                 complete=False,
             )
         )
         refs.add(f"chargeback_ledger:{ACCOUNT}:{ref}")
+    elif name == "incomplete_partial_fulfilment":
+        order(1000)
+        paid(1000)
+        fulfil()
+        ops.append(
+            _ops(
+                ref,
+                "order_fulfilment",
+                dict(
+                    fulfilment_required=True,
+                    ordered_qty=4,
+                    fulfilled_qty=1,
+                    fulfilment_due=t0 + 10,
+                    fulfilment_comparable=True,
+                ),
+                scan_at,
+                complete=False,
+            )
+        )
+        refs.add(f"order_fulfilment:{ACCOUNT}:{ref}")
     else:
         raise ValueError("Unknown simulated scenario")
 
@@ -639,27 +693,30 @@ def run_simulation(orders=1000, seed=7, db_path=None):
     if db_path is None:
         own_tmp = tempfile.TemporaryDirectory()
         db_path = Path(own_tmp.name) / "ecommerce-sim.sqlite3"
+    global t0, scan_at
+    scan_at = int(time.time())
+    t0 = scan_at - 80
     engine = Engine(db_path, CONFIG)
     catalog = FAULTS + CLEAN + INCOMPLETE
-    cases = [_case(i + 1, catalog[(i + seed) % len(catalog)]) for i in range(orders)]
+    cases = [_case(i + 1, catalog[(i + seed) % len(catalog)], t0, scan_at) for i in range(orders)]
 
     for case in cases:
         for event in case["events"]:
             engine.ingest(event, event["occurred"])
         for snap in case["splits"]:
-            record_split(engine, snap, now=SCAN_AT)
+            record_split(engine, snap, now=scan_at)
     ops_rows = [row for case in cases for row in case["ops"]]
     for chunk in _chunks(ops_rows):
         if chunk:
-            operations.ingest_many(engine, chunk, SCAN_AT)
+            operations.ingest_many(engine, chunk, scan_at)
     settle_rows = [row for case in cases for row in case["settlements"]]
     for chunk in _chunks(settle_rows):
         if chunk:
-            settlement.ingest_many(engine, chunk, SCAN_AT)
+            settlement.ingest_many(engine, chunk, scan_at)
 
     engine.ingest(
-        dict(id="sim-cov-orders", kind="source.coverage", source="orders", ref="orders", object_id="orders", occurred=SCAN_AT),
-        SCAN_AT,
+        dict(id="sim-cov-orders", kind="source.coverage", source="orders", ref="orders", object_id="orders", occurred=scan_at),
+        scan_at,
     )
     engine.ingest(
         dict(
@@ -668,11 +725,11 @@ def run_simulation(orders=1000, seed=7, db_path=None):
             source="payments",
             ref="payments",
             object_id="payments",
-            occurred=SCAN_AT,
+            occurred=scan_at,
         ),
-        SCAN_AT,
+        scan_at,
     )
-    scan = engine.scan(SCAN_AT)
+    scan = engine.scan(scan_at)
     open_incidents = [i for i in scan["incidents"] if i["state"] != "resolved"]
     by_ref = {}
     for inc in open_incidents:
@@ -723,12 +780,28 @@ def run_simulation(orders=1000, seed=7, db_path=None):
             else:
                 incomplete_blocked += 1
 
+    # Absence findings must stay blocked when payment coverage is missing.
+    with tempfile.TemporaryDirectory() as cov_tmp:
+        cov_engine = Engine(Path(cov_tmp) / "coverage.sqlite3", CONFIG)
+        cov_engine.ingest(_event("cov-o", "order.created", "COV-1", "COV-O", t0, 15900), t0)
+        cov_engine.ingest(_event("cov-r", "order.payment_required", "COV-1", "COV-O", t0), t0)
+        cov_scan = cov_engine.scan(scan_at)
+        missing_coverage_blocked = not any(
+            i["rule"] == "missing_prepaid_payment" and i["state"] != "resolved" for i in cov_scan["incidents"]
+        )
+        if missing_coverage_blocked:
+            incomplete_blocked += 1
+        else:
+            false_alarms.append(
+                {"scenario": "missing_coverage_prepaid", "ref": "COV-1", "observed": ["missing_prepaid_payment"]}
+            )
+
     report = {
         "environment": "synthetic-ecommerce-sim",
         "live_merchant": False,
         "orders": orders,
         "seed": seed,
-        "scan_at": SCAN_AT,
+        "scan_at": scan_at,
         "fault_cases": sum(1 for c in cases if c["kind"] == "fault"),
         "clean_cases": sum(1 for c in cases if c["kind"] == "clean"),
         "incomplete_cases": sum(1 for c in cases if c["kind"] == "incomplete"),
@@ -740,6 +813,7 @@ def run_simulation(orders=1000, seed=7, db_path=None):
         "clean_counts": clean_counts,
         "false_alarms": false_alarms,
         "incomplete_evidence_blocked": incomplete_blocked,
+        "missing_coverage_blocked": missing_coverage_blocked,
         "open_incidents": len(open_incidents),
         "money_moved": False,
         "recovery": "proposal_only",

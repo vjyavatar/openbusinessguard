@@ -14,6 +14,7 @@ HYPOTHESES={
     "amount_mismatch":["Discount, tax or currency mismatch","Partial or revised payment","Incorrect reference"],
     "fulfilment_delay":["Fulfilment backlog","Inventory constraint","Missing fulfilment event"],
     "cancelled_paid":["Refund pending","Cancellation after payment","Missing payment update"],
+    "payment_total_mismatch":["Split captures do not cover the order","Unauthorized extra capture","Refund or revision not applied"],
     "settlement_fee_mismatch":["Fee schedule changed","Incorrect payment classification","Fee policy evidence needs review"],
     "settlement_fx_mismatch":["Conversion spread or separate charge","Benchmark timing or currency-unit mismatch","Incorrect source mapping"],
     "settlement_entry_mismatch":["Ledger export inconsistent","Fee sign or minor-unit mapping error"],

@@ -38,7 +38,7 @@ def run_evaluations() -> dict:
                 {"id": "p2a", "kind": "payment.succeeded", "source": "payments", "ref": "R2", "object_id": "pay-2a", "amount": 2500, "currency": "USD", "occurred": now - 290},
                 {"id": "p2b", "kind": "payment.succeeded", "source": "payments", "ref": "R2", "object_id": "pay-2b", "amount": 2500, "currency": "USD", "occurred": now - 280},
             ],
-            "expected": {"R1": "amount_mismatch", "R2": "duplicate_payment"},
+            "expected": {"R1": "amount_mismatch", "R2": ["duplicate_payment", "payment_total_mismatch"]},
         },
         {
             "name": "missing_order_and_refund_integrity",
@@ -70,7 +70,10 @@ def run_evaluations() -> dict:
             ms = round((time.perf_counter() - t0) * 1000.0, 3)
             latencies.append(ms)
             actual = {(i["ref"], i["rule"]) for i in trace["final_verdict"]["incidents"] if i["state"] == "open"}
-            exp = set(c["expected"].items())
+            exp = set()
+            for ref, rules in c["expected"].items():
+                for rule in ((rules,) if isinstance(rules, str) else rules):
+                    exp.add((ref, rule))
             tp = len(actual & exp)
             fp = len(actual - exp)
             fn = len(exp - actual)

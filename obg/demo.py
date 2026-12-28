@@ -79,7 +79,7 @@ def seed_expanded(engine):
 
 
 def seed_operations(engine):
-    """Opt-in 83 additional, isolated, normalized operational scenarios."""
+    """Opt-in isolated, normalized operational scenarios for every operations rule."""
     from . import operations
     from .ops_examples import cases,observation
     now=int(time.time())

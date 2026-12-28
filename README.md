@@ -76,11 +76,12 @@ openbusinessguard --db /protected/path/obg-live.sqlite3
 
 The operator dashboard is at http://127.0.0.1:8787. A local SDK/connector pushes events to the authenticated local ingestion endpoint. The API and operator interface never bind publicly.
 
-### Supported business scenarios (100 detection rules)
+### Supported business scenarios (111 detection rules)
 
 - Payment without an observed order after the receipt-time grace period and a fresh authoritative order-coverage cutoff beyond that deadline.
 - Distinct payment IDs for the same order reference (potential duplicate, not confirmed duplicate).
 - Payment/order amount or currency mismatch.
+- Outstanding captures that do not equal the order total when two or more payments remain active.
 - Paid order without complete observed fulfilment by deadline.
 - Cancelled order with active payment.
 - Required prepaid order without observed positive payment (explicit prepayment marker and complete payment coverage).
@@ -94,9 +95,15 @@ openbusinessguard scenarios
 openbusinessguard scenarios --search refund --json
 ```
 
-In the isolated dashboard demo, **Load additional scenarios** loads four synthetic examples without contacting any external system. Click **Load operations demo** for 83 additional synthetic operational examples. The alert-quality table includes all 100 rules. See [SCENARIOS.md](SCENARIOS.md) for the full coverage, examples and limitations.
+In the isolated dashboard demo, **Load additional scenarios** loads four synthetic examples without contacting any external system. Click **Load operations demo** for 93 additional synthetic operational examples. The alert-quality table includes all 111 rules. See [SCENARIOS.md](SCENARIOS.md) for the full coverage, examples and limitations.
 
-Source connectors must use stable shared references. The original Stripe/Shopify event engine still does not support multi-payment orders, revised order totals or partial fulfilment; the new normalized profiles cover specific quantity and dispute checks, not complete provider lifecycle reconciliation. Multi-merchant tenancy still requires future handling. Never equate exposure with proven revenue loss.
+```sh
+openbusinessguard ecommerce-sim --orders 1000 --json
+```
+
+The ecommerce simulation builds a synthetic store of orders, payments, refunds, cancellations, split tenders, fulfilment, returns, chargebacks and settlements, injects probable faults, and records catches, misses and clean controls. It is not live merchant certification.
+
+Source connectors must use stable shared references. The original Stripe/Shopify event engine still treats `order.created` as immutable and `order.fulfilled` as binary; revised totals, partial/split fulfilment quantities, chargeback-to-ledger posting and refund reversals are checked through normalized operations snapshots. Multi-merchant tenancy still requires future handling. Never equate exposure with proven revenue loss.
 
 ### Signed provider gateway
 

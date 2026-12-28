@@ -1,12 +1,13 @@
-# OpenBusinessGuard scenario catalog (v0.8.0)
+# OpenBusinessGuard scenario catalog
 
-100 executable deterministic rules, all feeding the incident queue, evidence investigation, alert disposition and human-approved reconciliation request. Counts distinguish rules from tests and supporting features. All examples below are illustrative, not real merchant results.
+111 executable deterministic rules, all feeding the incident queue, evidence investigation, alert disposition and human-approved reconciliation request. Counts distinguish rules from tests and supporting features. All examples below are illustrative, not real merchant results.
 
 | Rule | Example | Evidence boundary |
 |---|---|---|
 | missing_order | $100 captured, order absent | Fresh complete order coverage after grace |
 | duplicate_payment | Two captures share one order reference | Possible duplicate unless a trusted checkout allocation matches exactly. See [SPLIT_TENDER.md](SPLIT_TENDER.md) |
 | amount_mismatch | $100 order, $90 capture | One order and one active payment |
+| payment_total_mismatch | $10 order with $4 and $4 captures | One order and two or more outstanding captures; authorized exact splits stay clean |
 | fulfilment_delay | Paid order still unfulfilled | Complete order coverage beyond deadline |
 | cancelled_paid | Cancelled order retains captured payment | Positive cancellation and payment |
 | missing_prepaid_payment | Prepaid-only $159 order, checkout never completed | Explicit trusted prepayment marker; complete payments coverage |
@@ -24,9 +25,28 @@
 
 Run `openbusinessguard scenarios --json` or use `--search refund` to filter the exact runtime catalog. Use `openbusinessguard --demo` and click **Load additional scenarios** to explore the four new rules. Synthetic data is isolated from merchant ingestion; do not launch demo mode with a live database.
 
-## What remains after v0.6.0
+## What remains
 
-Prioritize live merchant validation, bank-specific statement normalization and automated bank feeds, stable source connectors for the normalized operations profiles, full chargeback-to-ledger lifecycle and reversal reconciliation, provider-specific partial/split fulfilment, and multi-merchant access isolation. Ordinary orders do not imply prepayment. Missing coverage must block absence findings. No multi-tenant, legal/accounting or live accuracy claims.
+Prioritize live merchant validation, bank-specific statement normalization and automated bank feeds, native live source connectors for the normalized operations profiles, and multi-merchant access isolation. Synthetic ecommerce simulation now covers partial/split fulfilment quantities, chargeback-to-ledger posting and reversals, refund reversals, revised order totals, return-refund deadlines and multi-capture totals. Those checks are fixture-tested, not live-provider certified. Ordinary orders do not imply prepayment. Missing coverage must block absence findings. No multi-tenant, legal/accounting or live accuracy claims.
+
+## Ecommerce lifecycle rules
+
+These checks use typed operations snapshots or multi-capture event totals. Incomplete or incomparable evidence stays unknown.
+
+| Domain | Rule | Business problem |
+|---|---|---|
+| logistics | `ops_partial_fulfilment_overdue` | Required fulfilment still short after deadline |
+| logistics | `ops_fulfilment_qty_excess` | Fulfilled units exceed ordered quantity |
+| logistics | `ops_split_fulfilment_qty_mismatch` | Split shipment allocations do not equal ordered quantity |
+| payment_lifecycle | `ops_chargeback_ledger_missing` | Finalized chargeback debit missing from a complete settlement ledger |
+| payment_lifecycle | `ops_chargeback_amount_mismatch` | Chargeback case amount differs from ledger debit |
+| payment_lifecycle | `ops_chargeback_reversal_missing` | Won or reversed chargeback not credited on the ledger |
+| refunds | `ops_refund_reversal_unrecorded` | Confirmed refund reversal not reflected in cumulative refund |
+| refunds | `ops_return_refund_overdue` | Received return still unrefunded after deadline |
+| commerce | `ops_revised_order_underpaid` | Revised order total exceeds captured net payment |
+| commerce | `ops_revised_order_overpaid` | Captured net payment exceeds revised order total |
+
+Run `openbusinessguard ecommerce-sim --orders 1000 --json` for the isolated synthetic store drill.
 
 ## Original 33 operational rules (v0.6)
 
@@ -129,17 +149,17 @@ All use explicit, typed, scoped observations with provenance. These are detectio
 
 | Domain | Rules |
 |---|---:|
-| commerce | 12 |
-| refunds | 7 |
+| commerce | 15 |
+| refunds | 9 |
 | settlement | 9 |
-| payment_lifecycle | 10 |
+| payment_lifecycle | 13 |
 | subscription | 9 |
 | inventory | 11 |
-| logistics | 10 |
+| logistics | 13 |
 | accounting | 14 |
 | workflow | 8 |
 | supply | 5 |
 | controls | 5 |
-| **Total** | **100** |
+| **Total** | **111** |
 
 Historical contradictions require reviewed corrected evidence, not a made-up reversal. The synthetic corrected observations demonstrate engine state transitions only.

@@ -60,9 +60,9 @@ on existing cases.
   order IDs block the exception. Existing refund and cancellation rules
   continue to apply.
 - An exact match suppresses the possible duplicate and can resolve an earlier
-  duplicate or partial-leg amount mismatch. The audit entry references the
-  allocation ID. Other rules remain independent. This does not establish bank
-  settlement or trigger any provider action.
+  duplicate, partial-leg amount mismatch, or multi-capture total mismatch. The
+  audit entry references the allocation ID. Other rules remain independent. This
+  does not establish bank settlement or trigger any provider action.
 - To withdraw approval, record a new unique ID with the same reference and
   order, a later observation time, authorized set to false and an empty
   allocations array. Stale or withdrawn evidence restores normal detection at

@@ -27,8 +27,8 @@ class DemoIntegration(unittest.TestCase):
                     with urlopen(req) as r:return json.loads(r.read())
                 state=call("/api/status")
                 self.assertTrue(state["demo"])
-                self.assertEqual(len(state["incidents"]),4)
-                self.assertEqual(sum(i["severity"]=="high" for i in state["incidents"]),3)
+                self.assertEqual(len(state["incidents"]),5)
+                self.assertEqual(sum(i["severity"]=="high" for i in state["incidents"]),4)
                 id="missing_order:ORD-1042"
                 self.assertTrue(call("/api/review",{"id":id})["reviewed"])
                 audited=call("/api/details?id="+id)["audit"]

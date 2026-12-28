@@ -2973,5 +2973,28 @@
         }
       ]
     }
+  },
+  "daily_token_usage": {
+    "schedule": "optional",
+    "schedule_default": "off",
+    "dataset": "sierra-research/tau-bench retail, 1,000 orders",
+    "token_estimate_method": "character estimates, max(1, (len(text)+3)//4), on the deterministic route, not model-reported usage",
+    "openbusinessguard": {
+      "gateway_calls": 4,
+      "cache_hits": 2,
+      "cache_misses": 2,
+      "estimated_input_tokens": 94,
+      "estimated_output_tokens": 42,
+      "estimated_cost_usd": 0
+    },
+    "batchproof": {
+      "gateway_calls": 4,
+      "cache_hits": 1,
+      "estimated_input_tokens": 91,
+      "estimated_output_tokens": 31,
+      "estimated_cost_usd": 0
+    },
+    "combined_estimated_tokens": 258,
+    "note": "Figures are from one measured combined run of both apps. The daily schedule is optional and remains off unless the operator turns it on."
   }
 }

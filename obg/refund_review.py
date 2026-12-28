@@ -167,12 +167,27 @@ def main():
 
 
 
+def _review_basis(report):
+    # Refresh metadata changes even when the reviewer would see the same facts.
+    return {k: v for k, v in report.items() if k not in ("observed", "expires", "check_id")}
+
+
 def record(engine,db,key,ref,report,now):
     previous = db.execute("SELECT * FROM refund_gate WHERE ref=?", (ref,)).fetchone()
     event_seq = db.execute("SELECT max(rowid) FROM events WHERE ref=?", (ref,)).fetchone()[0]
     decision = report["decision"]
     encoded = json.dumps(report,sort_keys=True)
     alert = previous["alert_seq"] if previous else None
+    if decision not in ("FULL", "MATCH") and (
+        not previous or previous["event_seq"] != event_seq
+        or _review_basis(json.loads(previous["report"])) != _review_basis(report)
+    ):
+        # The normal event path may already have invalidated this review.
+        changed = db.execute(
+            "UPDATE incidents SET state='open', updated=? WHERE id=? AND state='reviewed'",
+            (now, key))
+        if changed.rowcount:
+            engine.audit(db, key, "review_invalidated", now, "Refund evidence changed")
     if not previous or previous["report"] != encoded:
         engine.audit(db,key,"refund_check",now,json.dumps({k:report.get(k) for k in
             ("decision","reason","check_id","balance","policy_gap","currency")}))

@@ -166,3 +166,31 @@ class CancellationTests(unittest.TestCase):
     def test_multiple_captures_hold(self):
         self.event("payment.succeeded","stripe:pi_2",2000)
         self.assertEqual(self.check(1101)["decision"],"HOLD")
+
+    def test_policy_change_requires_new_review_even_with_same_recommendation(self):
+        self.check(1101)
+        key = "cancelled_paid:A"
+        self.assertTrue(self.e.review(key, 1101))
+        episode = self.e.disposition(key)["episode_id"]
+        self.check(1102)
+        self.assertEqual(self.case(1102)["state"], "reviewed")
+        self.p.update(version="v2", retain=500)
+        self.assertEqual(self.check(1103)["policy_gap"], 2500)
+        case = self.case(1103)
+        self.assertEqual((case["state"], case["updated"]), ("open", 1103))
+        self.assertEqual(self.e.disposition(key)["episode_id"], episode)
+        actions = [a["action"] for a in self.e.history(key)]
+        self.assertEqual(actions.count("review_invalidated"), 1)
+        self.assertEqual(actions.count("refund_escalated"), 1)
+
+    def test_conflicting_local_refund_requires_new_review(self):
+        self.check(1101)
+        key = "cancelled_paid:A"
+        self.assertTrue(self.e.review(key, 1101))
+        self.event("payment.refunded", "stripe:pi_1", 8000, now=1102)
+        case = self.case(1102)
+        self.assertEqual(case["refund_review"]["decision"], "HOLD")
+        self.assertEqual((case["state"], case["updated"]), ("open", 1102))
+        self.assertTrue(self.e.review(key, 1103))
+        self.assertEqual(self.case(1104)["state"], "reviewed")
+        self.assertEqual([a["action"] for a in self.e.history(key)].count("review_invalidated"), 1)

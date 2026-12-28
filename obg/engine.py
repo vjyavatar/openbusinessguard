@@ -231,9 +231,6 @@ class Engine:
                     decision=report["decision"]
                     recommendation=decision+" — "+report["reason"]
                     severity="high" if decision=="ESCALATE" else "medium"
-                    if old and old["recommendation"]!=recommendation and old["state"]=="reviewed":
-                        db.execute("UPDATE incidents SET state='open' WHERE id=?",(key,))
-                        self.audit(db,key,"review_invalidated",now,"Refund decision changed")
                     db.execute("UPDATE incidents SET severity=?,recommendation=? WHERE id=?",(severity,recommendation,key))
                     refund_review.record(self,db,key,ref,report,now)
             # Clear only with positive, rule-specific evidence; stale/missing data never clears a case.

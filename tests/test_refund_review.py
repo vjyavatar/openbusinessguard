@@ -86,6 +86,22 @@ class CancellationTests(unittest.TestCase):
         self.refund("pending")
         self.assertEqual(self.check(1011)["decision"],"MONITOR")
 
+    def test_partial_pending_does_not_hide_failed_refund(self):
+        self.refund("failed")
+        self.refund("pending",1)
+        review=self.check()
+        self.assertEqual((review["decision"],review["policy_gap"]),("ESCALATE",3000))
+        self.refund("pending",2999)
+        self.assertEqual(self.check(1011)["decision"],"MONITOR")
+
+    def test_canceled_replacement_uses_policy_gap_after_retention(self):
+        self.p["retain"]=1000
+        self.refund("canceled",2000)
+        self.refund("pending",1999)
+        self.assertEqual(self.check()["decision"],"ESCALATE")
+        self.refund("pending",1)
+        self.assertEqual(self.check(1011)["decision"],"MONITOR")
+
     def test_cross_account_or_incomplete_data(self):
         self.check(1101)
         for obj,key,value in [(self.p,"account","acct_B"),(self.order,"cancelledAt",None),

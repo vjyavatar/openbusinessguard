@@ -78,7 +78,9 @@ class AIGateway:
     def _check_route(self, model: str) -> str:
         if model == "deterministic":
             return "deterministic"
-        if model in self.allowed_models or self.allow_ollama:
+        # Check the exact requested name before stripping the transport prefix.
+        if (self.allow_ollama is True and isinstance(model, str)
+                and model in self.allowed_models and model.removeprefix("ollama:").strip()):
             return "ollama"
         raise AIGatewayRouteError(f"Model not permitted by AI Gateway policy: {model}")
 

@@ -138,7 +138,7 @@ def evaluate(db,ref,events,now,freshness):
         result.update(decision="ESCALATE",reason="Review possible excess against policy.")
     elif gap==0:
         result.update(decision="MATCH",reason="Approved retention explains the balance.")
-    elif t["requires_action"] or (not t["pending"] and (t["failed"] or t["canceled"])):
+    elif t["requires_action"] or (t["pending"] < gap and (t["failed"] or t["canceled"])):
         result.update(decision="ESCALATE",reason="Refund failed, was cancelled or requires action. Check attempts.")
     elif now >= facts["due"] and check["observed"] >= facts["due"]:
         result.update(decision="ESCALATE",reason="Refund overdue. Check provider before intervention.")

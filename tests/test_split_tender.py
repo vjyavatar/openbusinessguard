@@ -33,6 +33,28 @@ class SplitTenderTests(unittest.TestCase):
     def active(self, now=100):
         return {r["rule"] for r in self.e.scan(now)["incidents"] if r["state"] != "resolved"}
 
+    def test_refund_reversing_mismatch_invalidates_review_once(self):
+        self.sale(total=1000)
+        key = "payment_total_mismatch:R"
+
+        def incident(now):
+            return next(row for row in self.e.scan(now)["incidents"] if row["id"] == key)
+
+        self.assertEqual(incident(100)["amount"], 200)
+        self.e.review(key, now=101)
+        # The absolute gap stays at $2 but changes from overpaid to underpaid.
+        self.event("A", 400, "payment.refunded", eid="refund-1", at=102)
+        changed = incident(102)
+        self.assertEqual(changed["amount"], 200)
+        self.assertEqual(changed["state"], "open")
+        self.assertIn("refund-1", changed["evidence"])
+        self.assertEqual(self.e.history(key)[-1]["action"], "review_invalidated")
+
+        self.e.review(key, now=103)
+        self.event("A", 400, "payment.refunded", eid="repeat", at=104)
+        self.assertEqual(incident(104)["state"], "reviewed")
+        self.assertEqual(sum(r["action"] == "review_invalidated" for r in self.e.history(key)), 1)
+
     def test_late_checkout_evidence_resolves_and_expires(self):
         self.sale()
         self.assertEqual(self.active(), {"duplicate_payment"})

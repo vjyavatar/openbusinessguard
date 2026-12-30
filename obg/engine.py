@@ -203,7 +203,9 @@ class Engine:
                     currs={r["currency"] for r in active}|{o["currency"]} if active else {o["currency"]}
                     paid=sum(outstanding(r) for r in active)
                     if active and (len(currs)!=1 or paid!=o["amount"]):
-                        emit("payment_total_mismatch",ref,[o]+list(payments.values()),abs(paid-o["amount"]) if len(currs)==1 else None,o["currency"] if len(currs)==1 else None)
+                        # A refund can reverse the gap without changing its absolute amount.
+                        evidence = [o] + list(payments.values()) + [refunds[k] for k in payments if k in refunds]
+                        emit("payment_total_mismatch",ref,evidence,abs(paid-o["amount"]) if len(currs)==1 else None,o["currency"] if len(currs)==1 else None)
                 if orders and active and not all_fulfilled and not cancelled and covered("orders",min(r["received"] for r in orders)+self.config.fulfil_after):
                     emit("fulfilment_delay",ref,orders+active)
                 if cancelled and payments:

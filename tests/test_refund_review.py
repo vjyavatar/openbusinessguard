@@ -174,6 +174,18 @@ class CancellationTests(unittest.TestCase):
         self.assertEqual(self.check()["policy_gap"],-1000)
         self.assertEqual(self.case()["severity"],"high")
 
+    def test_disagreement_after_local_full_refund_before_first_scan(self):
+        self.event("payment.refunded","stripe:pi_1",8000,now=1001)
+        self.assertEqual(self.check(1101)["decision"], "HOLD")
+        self.assertEqual(self.case(1101)["state"], "open")
+        self.refund("succeeded")
+        self.assertEqual(self.check(1102)["decision"], "FULL")
+        self.assertEqual(self.case(1102)["state"], "resolved")
+        self.assertEqual(self.case(1500)["state"], "resolved")
+        self.page["data"].pop()
+        self.assertEqual(self.check(1501)["decision"], "HOLD")
+        self.assertEqual(self.case(1501)["state"], "open")
+
     def test_duplicate_provider_refund(self):
         self.page["data"]*=2
         with self.assertRaises(ValueError):

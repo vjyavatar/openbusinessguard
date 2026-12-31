@@ -130,7 +130,7 @@ def evaluate(db,ref,events,now,freshness):
             or facts["captured"]!=total or t["succeeded"]!=paid_back or p["currency"]!=result["currency"]
             or any(e["received"]>check["observed"] or e["occurred"]>check["observed"] for e in events)
             or any(e["kind"]=="order.cancelled" and e["object_id"] not in orders for e in events)):
-        result.update(reason="Provider and local records disagree. Refresh both sources.")
+        result.update(provider_conflict=True, reason="Provider and local records disagree. Refresh both sources.")
         return result
     gap = total-p["retain"]-paid_back
     result.update(policy_gap=gap)

@@ -14,7 +14,7 @@ class SplitTenderTests(unittest.TestCase):
         self.addCleanup(tmp.cleanup)
         self.e = Engine(Path(tmp.name)/"ledger.db", Config(freshness=30))
         self.snapshot = dict(id="ledger-1", source="checkout_ledger", ref="R", order_id="O",
-                             observed=100, authorized=True, allocations=[
+                             observed=100, chosen=99, authorized=True, allocations=[
                                  dict(capture_id="A", amount=900, currency="USD"),
                                  dict(capture_id="B", amount=300, currency="USD")])
 
@@ -162,3 +162,69 @@ class SplitTenderTests(unittest.TestCase):
         record(self.e, self.snapshot, now=100)
         with self.assertRaises(ValueError):
             record(self.e, dict(self.snapshot, order_id="other"), now=100)
+        for change in [dict(chosen=True), dict(chosen=-1), dict(chosen=101), dict(chosen=100.0)]:
+            with self.assertRaises(ValueError):
+                record(self.e, self.snapshot | change, now=100)
+        missing = dict(self.snapshot)
+        missing.pop("chosen")
+        with self.assertRaises(ValueError):
+            record(self.e, missing, now=100)
+
+    def incident(self, now=100):
+        return next(row for row in self.e.scan(now)["incidents"] if row["id"] == "duplicate_payment:R")
+
+    def test_choice_before_first_capture_suppresses_duplicate(self):
+        self.sale()
+        self.assertTrue(record(self.e, self.snapshot, now=100))
+        self.assertFalse(self.active())
+
+    def test_choice_after_first_charge_keeps_duplicate_detection(self):
+        self.event("O", 1200, "order.created", at=90)
+        self.event("A", 900, at=100)
+        self.event("B", 300, at=110)
+        late = dict(self.snapshot, observed=110, chosen=105)
+        self.assertTrue(record(self.e, late, now=110))
+        found = self.incident(110)
+        self.assertEqual(found["state"], "open")
+        self.assertIn("choice after first charge", found["recommendation"])
+        self.assertIn("choice after first charge", self.e.history("duplicate_payment:R")[0]["detail"])
+
+    def test_choice_at_first_charge_is_ambiguous(self):
+        self.sale()
+        tied = dict(self.snapshot, chosen=100)
+        self.assertTrue(record(self.e, tied, now=100))
+        found = self.incident()
+        self.assertEqual(found["state"], "open")
+        self.assertIn("ambiguous choice time", found["recommendation"])
+
+    def test_legacy_attestation_without_choice_time_does_not_suppress(self):
+        import json
+        self.sale()
+        payload = dict(self.snapshot)
+        payload.pop("chosen")
+        with self.e.db() as db:
+            db.execute(
+                "INSERT INTO split_authorizations VALUES (?,?,?,?,?)",
+                (payload["id"], payload["ref"], payload["observed"], 100,
+                 json.dumps(payload, sort_keys=True, separators=(",", ":"))),
+            )
+        found = self.incident()
+        self.assertEqual(found["state"], "open")
+        self.assertIn("no choice time", found["recommendation"])
+        self.assertIn("no choice time", self.e.history("duplicate_payment:R")[0]["detail"])
+
+    def test_stale_and_amount_mismatch_reasons_are_recorded(self):
+        self.sale()
+        stale = dict(self.snapshot, observed=100, chosen=99)
+        record(self.e, stale, now=100)
+        found = self.incident(131)
+        self.assertEqual(found["state"], "open")
+        self.assertIn("stale", found["recommendation"])
+        wrong = deepcopy(self.snapshot)
+        wrong.update(id="ledger-2", observed=131, chosen=99)
+        wrong["allocations"][0]["amount"] = 800
+        wrong["allocations"][1]["amount"] = 400
+        record(self.e, wrong, now=131)
+        found = self.incident(131)
+        self.assertEqual(found["state"], "open")
+        self.assertIn("amounts do not match", found["recommendation"])

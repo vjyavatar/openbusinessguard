@@ -26,6 +26,7 @@ class EcommerceSimTests(unittest.TestCase):
         self.assertIn("fulfilment_delay", report["caught"])
         self.assertIn("clean_cod", report["clean"])
         self.assertIn("clean_authorized_split", report["clean"])
+        self.assertIn("split_choice_after_charge", report["caught"])
         self.assertGreaterEqual(report["incomplete_evidence_blocked"], 1)
         self.assertTrue(report["missing_coverage_blocked"])
         self.assertFalse(report["money_moved"])

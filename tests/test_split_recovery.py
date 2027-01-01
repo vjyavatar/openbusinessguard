@@ -30,7 +30,7 @@ class SplitRecoveryTests(unittest.TestCase):
 
     def cycle(self):
         record(self.engine, dict(id="ledger", source="checkout_ledger", ref="R",
-                                 order_id="O", observed=self.now+1, authorized=True,
+                                 order_id="O", observed=self.now+1, chosen=self.now-1, authorized=True,
                                  allocations=[dict(capture_id="A", amount=900, currency="USD"),
                                               dict(capture_id="B", amount=300, currency="USD")]),
                now=self.now+1)

@@ -23,6 +23,7 @@ record(engine, {
     "ref": "R",
     "order_id": "O",
     "observed": 100,
+    "chosen": 90,
     "authorized": True,
     "allocations": [
         {"capture_id": "A", "amount": 900, "currency": "USD"},
@@ -32,17 +33,19 @@ record(engine, {
 report = engine.scan(now=100)
 ```
 
-Use Unix seconds for observed, and omit now outside tests. Each capture ID is
-the payment object ID, independent of delivery IDs. Amounts are positive
-integer minor units. The ledger snapshot must have a unique ID independent
-of event and business object IDs.
+Use Unix seconds for `observed` and `chosen`, and omit now outside tests.
+`observed` is when the checkout ledger was read. `chosen` is when the shopper
+chose to pay in parts. Each capture ID is the payment object ID, independent
+of delivery IDs. Amounts are positive integer minor units. The ledger snapshot
+must have a unique ID independent of event and business object IDs.
 
 ## Importer responsibility
 
 Only a trusted operator with local database access should run the importer.
-Authenticate the checkout record, verify customer authorization, map capture
-IDs independently and confirm the snapshot is complete before recording it.
-Never manufacture the allocation by copying the payment feed. The source
+Authenticate the checkout record, verify customer authorization, copy the
+shopper's split-choice time from that ledger, map capture IDs independently
+and confirm the snapshot is complete before recording it. Never manufacture
+the allocation or the choice time by copying the payment feed. The source
 label and ID checks cannot establish actual independence or authenticate an
 operator. Run a scan immediately after importing decisions and before acting
 on existing cases.
@@ -54,19 +57,30 @@ on existing cases.
   300 seconds). The record must cover the order and capture occurrence times.
   A delayed replay cannot extend the interval. Distinct records tied at the
   latest observation time block automatic matching.
+- An approval must include `chosen`. That time must be at or before
+  `observed` and strictly before the first capture of the order. A missing
+  choice time, a choice recorded at the same second as the first capture, or
+  a choice recorded after the first capture keeps normal duplicate detection.
+  Stored attestations from earlier versions that lack `chosen` fail closed
+  the same way and do not crash the scan.
 - One order, all distinct capture IDs, their individual amounts and currencies,
   and the order total and currency must match exactly. Extra or missing
   captures, refunds, cancellation, a single-payment requirement or unrelated
   order IDs block the exception. Existing refund and cancellation rules
   continue to apply.
+- When a stored split is present but rejected, the possible-duplicate
+  incident recommendation and audit trail name the reason, including no
+  choice time, choice after first charge, ambiguous choice time, stale,
+  withdrawn, tied observations, or amounts that do not match.
 - An exact match suppresses the possible duplicate and can resolve an earlier
   duplicate, partial-leg amount mismatch, or multi-capture total mismatch. The
   audit entry references the allocation ID. Other rules remain independent. This
   does not establish bank settlement or trigger any provider action.
 - To withdraw approval, record a new unique ID with the same reference and
   order, a later observation time, authorized set to false and an empty
-  allocations array. Stale or withdrawn evidence restores normal detection at
-  the next scan. Refresh only with new authoritative observations.
+  allocations array. `chosen` may be omitted on a withdrawal. Stale or
+  withdrawn evidence restores normal detection at the next scan. Refresh only
+  with new authoritative observations.
 - Reusing an ID with different facts raises ValueError. An identical retry
   returns False. Rejected malformed records leave the previous stored decision
   unchanged. Use an explicit withdrawal to invalidate an earlier approval.

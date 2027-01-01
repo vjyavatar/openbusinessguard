@@ -79,7 +79,7 @@ The operator dashboard is at http://127.0.0.1:8787. A local SDK/connector pushes
 ### Supported business scenarios (111 detection rules)
 
 - Payment without an observed order after the receipt-time grace period and a fresh authoritative order-coverage cutoff beyond that deadline.
-- Distinct payment IDs for the same order reference (potential duplicate, not confirmed duplicate).
+- Distinct payment IDs for the same order reference (potential duplicate, not confirmed duplicate). A trusted local checkout-ledger allocation can suppress that warning only when it records the shopper's split choice before the first capture. See [SPLIT_TENDER.md](SPLIT_TENDER.md).
 - Payment/order amount or currency mismatch.
 - Outstanding captures that do not equal the order total when two or more payments remain active.
 - Paid order without complete observed fulfilment by deadline.
@@ -101,7 +101,7 @@ In the isolated dashboard demo, **Load additional scenarios** loads four synthet
 openbusinessguard ecommerce-sim --orders 1000 --json
 ```
 
-The ecommerce simulation builds a synthetic store of orders, payments, refunds, cancellations, split tenders, fulfilment, returns, chargebacks and settlements, injects probable faults, and records catches, misses and clean controls. It is not live merchant certification.
+The ecommerce simulation builds a synthetic store of orders, payments, refunds, cancellations, split tenders, fulfilment, returns, chargebacks and settlements, injects probable faults, and records catches, misses and clean controls. Split-tender cases include a clean authorized split chosen before the first capture and a matching-total split whose choice was recorded only after that capture. It is not live merchant certification.
 
 Source connectors must use stable shared references. The original Stripe/Shopify event engine still treats `order.created` as immutable and `order.fulfilled` as binary; revised totals, partial/split fulfilment quantities, chargeback-to-ledger posting and refund reversals are checked through normalized operations snapshots. Multi-merchant tenancy still requires future handling. Never equate exposure with proven revenue loss.
 

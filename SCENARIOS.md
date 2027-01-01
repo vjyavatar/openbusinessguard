@@ -5,9 +5,9 @@
 | Rule | Example | Evidence boundary |
 |---|---|---|
 | missing_order | $100 captured, order absent | Fresh complete order coverage after grace |
-| duplicate_payment | Two captures share one order reference | Possible duplicate unless a trusted checkout allocation matches exactly. See [SPLIT_TENDER.md](SPLIT_TENDER.md) |
+| duplicate_payment | Two captures share one order reference | Possible duplicate unless a trusted checkout allocation matches exactly and records the shopper's split choice before the first capture. See [SPLIT_TENDER.md](SPLIT_TENDER.md) |
 | amount_mismatch | $100 order, $90 capture | One order and one active payment |
-| payment_total_mismatch | $10 order with $4 and $4 captures | One order and two or more outstanding captures; authorized exact splits stay clean |
+| payment_total_mismatch | $10 order with $4 and $4 captures | One order and two or more outstanding captures; authorized exact splits with a prior shopper choice stay clean |
 | fulfilment_delay | Paid order still unfulfilled | Complete order coverage beyond deadline |
 | cancelled_paid | Cancelled order retains captured payment | Positive cancellation and payment |
 | missing_prepaid_payment | Prepaid-only $159 order, checkout never completed | Explicit trusted prepayment marker; complete payments coverage |
@@ -27,7 +27,7 @@ Run `openbusinessguard scenarios --json` or use `--search refund` to filter the 
 
 ## What remains
 
-Prioritize live merchant validation, bank-specific statement normalization and automated bank feeds, native live source connectors for the normalized operations profiles, and multi-merchant access isolation. Synthetic ecommerce simulation now covers partial/split fulfilment quantities, chargeback-to-ledger posting and reversals, refund reversals, revised order totals, return-refund deadlines and multi-capture totals. Those checks are fixture-tested, not live-provider certified. Ordinary orders do not imply prepayment. Missing coverage must block absence findings. No multi-tenant, legal/accounting or live accuracy claims.
+Prioritize live merchant validation, bank-specific statement normalization and automated bank feeds, native live source connectors for the normalized operations profiles, and multi-merchant access isolation. Synthetic ecommerce simulation now covers partial/split fulfilment quantities, chargeback-to-ledger posting and reversals, refund reversals, revised order totals, return-refund deadlines, multi-capture totals, and split tenders whose shopper choice is recorded only after the first capture. Those checks are fixture-tested, not live-provider certified. Ordinary orders do not imply prepayment. Missing coverage must block absence findings. No multi-tenant, legal/accounting or live accuracy claims.
 
 ## Ecommerce lifecycle rules
 

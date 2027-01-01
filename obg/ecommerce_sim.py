@@ -31,6 +31,7 @@ FAULTS = (
     "missing_prepaid_payment",
     "refund_without_payment",
     "unauthorized_split",
+    "split_choice_after_charge",
     "currency_mismatch",
     "cancelled_unrefunded",
     "late_duplicate",
@@ -73,6 +74,7 @@ EXPECTED = {
     "missing_prepaid_payment": {"missing_prepaid_payment"},
     "refund_without_payment": {"refund_without_payment"},
     "unauthorized_split": {"duplicate_payment"},
+    "split_choice_after_charge": {"duplicate_payment"},
     "currency_mismatch": {"amount_mismatch"},
     "cancelled_unrefunded": {"cancelled_paid"},
     "late_duplicate": {"duplicate_payment"},
@@ -234,6 +236,26 @@ def _case(index, name, clock_t0=None, clock_scan=None):
         paid(600)
         paid(400, obj=pay + "-B", suffix="-b")
         fulfil()
+    elif name == "split_choice_after_charge":
+        order(1200)
+        paid(900, obj=pay + "-A", suffix="-a")
+        paid(300, obj=pay + "-B", suffix="-b")
+        fulfil()
+        splits.append(
+            {
+                "id": f"split-{index:04d}",
+                "source": "checkout_ledger",
+                "ref": ref,
+                "order_id": oid,
+                "observed": scan_at,
+                "chosen": t + 1,
+                "authorized": True,
+                "allocations": [
+                    {"capture_id": pay + "-A", "amount": 900, "currency": "USD"},
+                    {"capture_id": pay + "-B", "amount": 300, "currency": "USD"},
+                ],
+            }
+        )
     elif name == "currency_mismatch":
         order(1000, "USD")
         paid(1000, "EUR")
@@ -475,6 +497,7 @@ def _case(index, name, clock_t0=None, clock_scan=None):
                 "ref": ref,
                 "order_id": oid,
                 "observed": scan_at,
+                "chosen": t - 1,
                 "authorized": True,
                 "allocations": [
                     {"capture_id": pay + "-A", "amount": 900, "currency": "USD"},

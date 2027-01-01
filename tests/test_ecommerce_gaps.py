@@ -162,6 +162,7 @@ class EcommerceGapTests(unittest.TestCase):
                 "ref": "R",
                 "order_id": "O",
                 "observed": T,
+                "chosen": T - 1,
                 "authorized": True,
                 "allocations": [
                     {"capture_id": "A", "amount": 900, "currency": "USD"},

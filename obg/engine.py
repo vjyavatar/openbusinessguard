@@ -143,6 +143,7 @@ class Engine:
             reports={}
             found={}
             authorized_splits={}
+            split_rejections={}
             def emit(rule, ref, evidence, amount=None, currency=None):
                 found[f"{rule}:{ref}"]=(rule,ref,sorted({r["id"] for r in evidence}),amount,currency)
             for ref, group in grouped.items():
@@ -189,11 +190,13 @@ class Engine:
                     currs={r["currency"] for r in active}
                     emit("missing_order",ref,active+[refunds[r["object_id"]] for r in active if r["object_id"] in refunds],sum(outstanding(r) for r in active) if len(currs)==1 else None,next(iter(currs)) if len(currs)==1 else None)
                 if len(active)>1:
-                    authorization=split_tender.matching_id(db,ref,group,orders,payments,now,self.config.freshness)
+                    authorization,rejection=split_tender.evaluate(db,ref,group,orders,payments,now,self.config.freshness)
                     if authorization:
                         authorized_splits[ref]=authorization
                     else:
                         emit("duplicate_payment",ref,active)
+                        if rejection:
+                            split_rejections[ref]=rejection
                 if len(active)==1 and len({r["object_id"] for r in orders})==1:
                     p,o=active[0],orders[-1]
                     if (p["amount"],p["currency"])!=(o["amount"],o["currency"]):
@@ -221,20 +224,32 @@ class Engine:
             existing={r["id"]:r for r in db.execute("SELECT * FROM incidents")}
             for key,(rule,ref,evidence,amount,currency) in found.items():
                 title,severity,recommendation=RULES[rule]
+                rejection=split_rejections.get(ref) if rule=="duplicate_payment" else None
+                if rejection:
+                    recommendation=recommendation+" Split authorization rejected: "+rejection+"."
                 old=existing.get(key)
                 evidence_json=json.dumps(evidence)
+                detected="Rule matched; investigation plan generated"
+                if rejection:
+                    detected+="; split authorization rejected: "+rejection
                 if not old:
                     db.execute("INSERT INTO incidents VALUES (?,?,?,?,?,?,?,?,?,?,?,?)",(key,rule,ref,title,severity,"open",evidence_json,amount,currency,recommendation,now,now))
-                    self.audit(db,key,"detected",now,"Rule matched; investigation plan generated")
+                    self.audit(db,key,"detected",now,detected)
                 elif old["state"]=="resolved":
                     db.execute("UPDATE incidents SET state='open',evidence=?,amount=?,currency=?,updated=? WHERE id=?",(evidence_json,amount,currency,now,key))
-                    self.audit(db,key,"reopened",now,"Rule matched again")
+                    self.audit(db,key,"reopened",now,"Rule matched again"+(("; split authorization rejected: "+rejection) if rejection else ""))
                 elif (old["evidence"],old["amount"],old["currency"])!=(evidence_json,amount,currency):
                     db.execute("UPDATE incidents SET state='open',evidence=?,amount=?,currency=?,updated=? WHERE id=?",(evidence_json,amount,currency,now,key))
                     self.audit(db,key,"evidence_updated",now,"New matching records")
                     if old["state"]=="reviewed":
                         # Only a resolved case can reopen as a new alert episode.
                         self.audit(db,key,"review_invalidated",now,"Changed evidence requires fresh review")
+                if rule=="duplicate_payment":
+                    db.execute("UPDATE incidents SET recommendation=? WHERE id=?",(recommendation,key))
+                    if old and rejection:
+                        previous=db.execute("SELECT detail FROM audit WHERE incident_id=? AND action='split_rejected' ORDER BY seq DESC LIMIT 1",(key,)).fetchone()
+                        if not previous or previous["detail"]!=rejection:
+                            self.audit(db,key,"split_rejected",now,rejection)
                 if rule=="cancelled_paid":
                     report=reports[ref]
                     decision=report["decision"]

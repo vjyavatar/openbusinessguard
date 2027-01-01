@@ -211,7 +211,7 @@ class Engine:
                 if cancelled and payments:
                     report=refund_review.evaluate(db,ref,group,now,self.config.freshness)
                     reports[ref]=report
-                    if (active or bad_refunds or report["decision"]=="ESCALATE") and report["decision"]!="MATCH":
+                    if (active or bad_refunds or report.get("provider_conflict") or report["decision"]=="ESCALATE") and report["decision"]!="MATCH":
                         emit("cancelled_paid",ref,group,report["balance"],report["currency"])
             settlements,verdicts=settlement.evaluate(db,now)
             operational,ops_verdicts=operations.evaluate(db,now)

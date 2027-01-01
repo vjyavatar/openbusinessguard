@@ -205,7 +205,11 @@ class ReviewLeadAgent(BaseOBGAgent):
             gw = gateway.invoke(
                 model=ctx["model"],
                 purpose="obg_review_lead_verdict",
-                prompt=json.dumps({"open": len(open_inc), "rules": sorted({i["rule"] for i in open_inc}), "qa": qa["passed"], "rubric": ev["rubric_score"]}, sort_keys=True),
+                prompt=json.dumps({
+                    "decision": decision, "open": len(open_inc),
+                    "rules": sorted({i["rule"] for i in open_inc}),
+                    "qa": qa["passed"], "rubric": ev["rubric_score"],
+                }, sort_keys=True),
                 deterministic_fn=lambda _: f"{decision}: {len(open_inc)} open incidents requiring human review.",
             )
             return decision, {

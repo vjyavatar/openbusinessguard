@@ -38,3 +38,23 @@ class GatewayPolicyTests(unittest.TestCase):
         gateway = AIGateway(allowed_models=())
         self.assertEqual(gateway.invoke(prompt="example", deterministic_fn=str.upper)["text"], "EXAMPLE")
         self.call.assert_not_called()
+
+    def test_generation_limit_separates_cached_advice(self):
+        gateway = AIGateway(allow_ollama=True, allowed_models=("local",), cost_per_1k_input_usd=1)
+        self.call.return_value.__enter__.return_value.read.side_effect = [
+            b'{"response":"Hold"}', b'{"response":"Hold until the provider confirms."}']
+        short, full, repeat = [
+            gateway.invoke(model="local", prompt="Review refund", num_predict=limit)
+            for limit in (1, 450, 450)]
+        self.assertEqual([r["cache"] for r in (short, full, repeat)], ["miss", "miss", "hit"])
+        self.assertEqual(full["text"], "Hold until the provider confirms.")
+        self.assertEqual(repeat["text"], full["text"])
+        self.assertGreater(full["meta"]["cost_usd"], 0)
+        self.assertEqual(repeat["meta"]["cost_usd"], 0)
+        self.assertEqual(self.call.call_count, 2)
+
+    def test_pipe_in_purpose_cannot_alias_prompt(self):
+        gateway = AIGateway()
+        gateway.invoke(purpose="review|refund", prompt="status", deterministic_fn=str.upper)
+        result = gateway.invoke(purpose="review", prompt="refund|status", deterministic_fn=str.upper)
+        self.assertEqual(result["text"], "REFUND|STATUS")

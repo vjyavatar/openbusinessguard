@@ -61,6 +61,9 @@ class OBGAgentConceptTests(unittest.TestCase):
             self.assertTrue(trace["guardrails"]["all_passed"])
             self.assertGreater(trace["inference_economics"]["cache_hits"], 0)
             self.assertEqual(len(trace["audit_trail"]), len(eng.history(trace["final_verdict"]["incidents"][0]["id"])))
+            final = trace["steps"][-1]
+            self.assertEqual(final["decision"], "HOLD_FOR_OPERATOR_APPROVAL")
+            self.assertEqual(final["output_summary"]["summary"].split(":")[0], final["decision"])
             # Verify zero money actions dispatched
             dispatched = [r for r in Recovery(eng).list() if r["state"] == "dispatched"]
             self.assertEqual(dispatched, [])

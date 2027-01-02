@@ -65,10 +65,10 @@ class Recovery:
             db.execute("UPDATE recovery SET state='expired',updated=? WHERE incident_id=? AND state IN ('proposed','approved') AND expires<?",(now,key,now))
             old=db.execute("SELECT * FROM recovery WHERE incident_id=? AND state IN ('proposed','approved','dispatched')",(key,)).fetchone()
             episode_id=self._episode_id(db,key)
-            if (old and r["rule"]=="cancelled_paid" and old["state"]!="dispatched"
+            if (old and old["state"]!="dispatched"
                     and json.loads(old["payload"])["evidence_digest"]!=self._evidence(r)):
                 db.execute("UPDATE recovery SET state='cancelled',updated=? WHERE id=?",(now,old["id"]))
-                self.engine.audit(db,key,"recovery_cancelled",now,"Replaced outdated cancellation evidence")
+                self.engine.audit(db,key,"recovery_cancelled",now,"Replaced outdated reconciliation evidence")
                 old=None
             if old and not self._retire_previous(db,old,episode_id,now):return self._row(old)
             ident=uuid.uuid4().hex

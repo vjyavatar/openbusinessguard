@@ -28,6 +28,42 @@ class SplitRecoveryTests(unittest.TestCase):
         self.plan = self.recovery.propose(self.key, self.now)
         self.args = (self.plan["id"], self.plan["digest"])
 
+    def add_capture(self):
+        self.engine.ingest(dict(id="evt-C", source="payments", kind="payment.succeeded",
+                                object_id="C", amount=200, currency="USD", ref="R",
+                                occurred=self.now+1), now=self.now+1)
+
+    def test_changed_capture_replaces_unapproved_plan(self):
+        self.add_capture()
+        fresh = self.recovery.propose(self.key, self.now+2)
+        self.assertNotEqual(fresh["id"], self.plan["id"])
+        with self.assertRaises(ValueError):
+            self.recovery.approve(*self.args, now=self.now+3)
+
+    def test_changed_capture_requires_new_approval_in_same_episode(self):
+        self.recovery.approve(*self.args, now=self.now)
+        self.add_capture()
+        with self.assertRaisesRegex(ValueError, "Evidence changed"):
+            self.recovery.dispatch(*self.args, now=self.now+2)
+        fresh = self.recovery.propose(self.key, self.now+3)
+        self.assertEqual(fresh["state"], "proposed")
+        self.assertEqual(fresh["payload"]["episode_id"], self.plan["payload"]["episode_id"])
+        self.assertNotEqual(fresh["payload"]["evidence_digest"], self.plan["payload"]["evidence_digest"])
+        self.assertEqual(self.recovery.propose(self.key, self.now+4)["id"], fresh["id"])
+        states = {p["id"]: p["state"] for p in self.recovery.list(self.key)}
+        self.assertEqual(states, {self.plan["id"]: "cancelled", fresh["id"]: "proposed"})
+        with self.assertRaises(ValueError):
+            self.recovery.dispatch(*self.args, now=self.now+5)
+        self.recovery.approve(fresh["id"], fresh["digest"], self.now+6)
+        self.assertEqual(self.recovery.dispatch(fresh["id"], fresh["digest"], self.now+7)["state"], "dispatched")
+
+    def test_changed_capture_does_not_duplicate_dispatch(self):
+        self.recovery.approve(*self.args, now=self.now)
+        self.recovery.dispatch(*self.args, now=self.now)
+        self.add_capture()
+        self.assertEqual(self.recovery.propose(self.key, self.now+2)["id"], self.plan["id"])
+        self.assertEqual([p["state"] for p in self.recovery.list(self.key)], ["dispatched"])
+
     def cycle(self):
         record(self.engine, dict(id="ledger", source="checkout_ledger", ref="R",
                                  order_id="O", observed=self.now+1, chosen=self.now-1, authorized=True,

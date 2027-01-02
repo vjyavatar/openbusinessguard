@@ -23,15 +23,15 @@ class OperationsTests(unittest.TestCase):
     def rules(self,t=T):
         return {i["rule"]:i for i in self.engine.scan(t)["incidents"]}
     def test_catalog(self):
-        self.assertEqual(len(RULES),111)
-        self.assertEqual(len(OP_RULES),93)
+        self.assertEqual(len(RULES),116)
+        self.assertEqual(len(OP_RULES),98)
         self.assertCountEqual([c[0] for c in cases(T)],OP_RULES)
         self.assertCountEqual([r["rule"] for r in catalog()],RULES)
     def test_demo_idempotent(self):
         for _ in range(2):
             state=seed_operations(self.engine)
             self.assertCountEqual([i["rule"] for i in state["incidents"]],OP_RULES)
-            self.assertEqual(len(state["operations"]),93)
+            self.assertEqual(len(state["operations"]),98)
     def test_stale_cutoff_never_ages_into_a_new_deadline(self):
         r=self.record("shipment","shipment",{"dispatch_required":True,"dispatch_status":"pending","dispatch_due":T+10})
         operations.ingest(self.engine,r,T)

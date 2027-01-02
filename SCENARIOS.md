@@ -1,6 +1,6 @@
 # OpenBusinessGuard scenario catalog
 
-111 executable deterministic rules, all feeding the incident queue, evidence investigation, alert disposition and human-approved reconciliation request. Counts distinguish rules from tests and supporting features. All examples below are illustrative, not real merchant results.
+116 executable deterministic rules, all feeding the incident queue, evidence investigation, alert disposition and human-approved reconciliation request. Counts distinguish rules from tests and supporting features. All examples below are illustrative, not real merchant results.
 
 | Rule | Example | Evidence boundary |
 |---|---|---|
@@ -27,7 +27,7 @@ Run `openbusinessguard scenarios --json` or use `--search refund` to filter the 
 
 ## What remains
 
-Prioritize live merchant validation, bank-specific statement normalization and automated bank feeds, native live source connectors for the normalized operations profiles, and multi-merchant access isolation. Synthetic ecommerce simulation now covers partial/split fulfilment quantities, chargeback-to-ledger posting and reversals, refund reversals, revised order totals, return-refund deadlines, multi-capture totals, and split tenders whose shopper choice is recorded only after the first capture. Those checks are fixture-tested, not live-provider certified. Ordinary orders do not imply prepayment. Missing coverage must block absence findings. No multi-tenant, legal/accounting or live accuracy claims.
+Prioritize live merchant validation, bank-specific statement normalization and automated bank feeds, native live source connectors for the normalized operations profiles, and multi-merchant access isolation. Synthetic ecommerce simulation now covers partial/split fulfilment quantities, chargeback-to-ledger posting and reversals, refund reversals, revised order totals, return-refund deadlines, multi-capture totals, split tenders whose shopper choice is recorded only after the first capture, and matching-total refunds, captures, retries, revisions, and returns whose approval was recorded only after the money moved. See [APPROVAL_TIMING.md](APPROVAL_TIMING.md). Those checks are fixture-tested, not live-provider certified. Ordinary orders do not imply prepayment. Missing coverage must block absence findings. No multi-tenant, legal/accounting or live accuracy claims.
 
 ## Ecommerce lifecycle rules
 
@@ -45,6 +45,11 @@ These checks use typed operations snapshots or multi-capture event totals. Incom
 | refunds | `ops_return_refund_overdue` | Received return still unrefunded after deadline |
 | commerce | `ops_revised_order_underpaid` | Revised order total exceeds captured net payment |
 | commerce | `ops_revised_order_overpaid` | Captured net payment exceeds revised order total |
+| refunds | `ops_refund_without_prior_approval` | Matching refund issued without approval recorded strictly before the refund |
+| payment_lifecycle | `ops_capture_without_prior_authorization` | Matching capture, tip, or increase authorized only after the charge |
+| payment_lifecycle | `ops_retry_without_prior_consent` | Retry capture whose total looks right but consent was missing or late |
+| commerce | `ops_revision_after_extra_charge` | Revised total matches captured funds, but the revision was recorded after the extra charge |
+| refunds | `ops_refund_before_return` | Matching return refund issued before warehouse receipt was recorded |
 
 Run `openbusinessguard ecommerce-sim --orders 1000 --json` for the isolated synthetic store drill.
 
@@ -149,10 +154,10 @@ All use explicit, typed, scoped observations with provenance. These are detectio
 
 | Domain | Rules |
 |---|---:|
-| commerce | 15 |
-| refunds | 9 |
+| commerce | 16 |
+| refunds | 11 |
 | settlement | 9 |
-| payment_lifecycle | 13 |
+| payment_lifecycle | 15 |
 | subscription | 9 |
 | inventory | 11 |
 | logistics | 13 |
@@ -160,6 +165,6 @@ All use explicit, typed, scoped observations with provenance. These are detectio
 | workflow | 8 |
 | supply | 5 |
 | controls | 5 |
-| **Total** | **111** |
+| **Total** | **116** |
 
 Historical contradictions require reviewed corrected evidence, not a made-up reversal. The synthetic corrected observations demonstrate engine state transitions only.

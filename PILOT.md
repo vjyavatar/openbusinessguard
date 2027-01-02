@@ -1,6 +1,6 @@
 # OpenBusinessGuard local pilot (v0.7.0)
 
-This is a **single-business, local-first developer preview**, not a hosted SaaS, a certified payment service, or a substitute for a merchant's existing reconciliation controls. Detection remains deterministic (111 rules); AI may only assist an investigation. No charge, refund, automated order creation, or provider mutation is implemented.
+This is a **single-business, local-first developer preview**, not a hosted SaaS, a certified payment service, or a substitute for a merchant's existing reconciliation controls. Detection remains deterministic (116 rules); AI may only assist an investigation. No charge, refund, automated order creation, or provider mutation is implemented.
 
 ## Start in minutes
 

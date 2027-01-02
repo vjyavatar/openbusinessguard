@@ -10,7 +10,7 @@ OpenBusinessGuard reads business evidence, detects discrepancies and queues appr
 | Xero | Same ACCPAY record with explicit business timezone | Approved vendor bill overdue |
 | Stripe & Shopify | Existing documented signed gateway and settlement readers | See [EVENTS.md](EVENTS.md) and [SETTLEMENT.md](SETTLEMENT.md) |
 
-These are actual HTTP API implementations, **fixture-tested but not live-provider certified**. The 111-rule catalog is broader than the direct readers. Remaining source facts (e.g. independent warehouse counts, approved quotes, supplier purchase orders, entitlement, carrier, bank-statement and workflow evidence) must be collected and mapped authoritatively via [OPERATIONS.md](OPERATIONS.md). A single invoice record does not prove payment receipt or bank settlement. No invented missing-data evidence.
+These are actual HTTP API implementations, **fixture-tested but not live-provider certified**. The 116-rule catalog is broader than the direct readers. Remaining source facts (e.g. independent warehouse counts, approved quotes, supplier purchase orders, entitlement, carrier, bank-statement and workflow evidence) must be collected and mapped authoritatively via [OPERATIONS.md](OPERATIONS.md). A single invoice record does not prove payment receipt or bank settlement. No invented missing-data evidence.
 
 ## Setup
 

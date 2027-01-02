@@ -12,6 +12,7 @@ from contextlib import closing
 from pathlib import Path
 from .ops_rules import RULES,SCHEMAS,B,N,S,T,C,D
 from . import settlement
+from .approval_timing import EVENT_TIMES, TIMING_RULES, ZERO_MEANS_ABSENT, verdict as timing_verdict
 
 RULES_BY_KIND={}
 for rule in RULES.values():RULES_BY_KIND.setdefault(rule.kind,[]).append(rule)
@@ -51,8 +52,9 @@ def validate(record,now):
         elif typ==S: settlement.money(value,-MAX,MAX)
         elif typ==T:
             settlement.money(value,0,MAX)
-            if field in {"issued_at","approved_at","executed_at","last_progress","void_at","capture_at","cancel_at","dispatch_at","charge_at"}:
-                if value>observed or (field not in {"issued_at","approved_at","executed_at"} and value==0):raise ValueError("Invalid observed event timestamp")
+            if field in {"issued_at","approved_at","executed_at","last_progress","void_at","capture_at","cancel_at","dispatch_at","charge_at"} | EVENT_TIMES:
+                zero_ok = field in {"issued_at","approved_at","executed_at"} | ZERO_MEANS_ABSENT | {"refunded_at","captured_at","retry_at","extra_captured_at"}
+                if value>observed or (not zero_ok and value==0):raise ValueError("Invalid observed event timestamp")
             elif not value:raise ValueError("Explicit deadline/date must be positive")
         elif typ==C:settlement.currency(value)
         elif typ==D:
@@ -96,38 +98,68 @@ def evaluate(db,now):
     rows=db.execute("""SELECT s.scope,s.payload FROM ops_snapshots s JOIN
       (SELECT scope,MAX(observed) AS latest FROM ops_snapshots GROUP BY scope) x
       ON s.scope=x.scope AND s.observed=x.latest ORDER BY s.scope""")
-    summaries=[];verdicts={}
+    summaries=[];verdicts={};reasons={}
     for row in rows:
-        r=json.loads(row["payload"]);scope=row["scope"];f=r["facts"];refs=r["evidence"]
+        try:
+            r=json.loads(row["payload"])
+            if type(r) is not dict:
+                continue
+            scope=row["scope"];f=r.get("facts");refs=r.get("evidence")
+            kind=r.get("kind")
+        except (TypeError, ValueError, json.JSONDecodeError):
+            continue
+        if type(f) is not dict or type(refs) is not dict or kind not in RULES_BY_KIND:
+            continue
         checked=0;matched=0
-        for rule in RULES_BY_KIND[r["kind"]]:
+        for rule in RULES_BY_KIND[kind]:
             v=None
-            if r["observed"]<=now and r["complete"] and set(rule.fields)<=set(f):
-                # Distinct references are a minimum provenance safeguard, not proof
-                # of independence. Importers must actually compare independent facts.
-                if not rule.independent or len({refs[k] for k in rule.independent})==len(rule.independent):
-                    v=rule.predicate(f,r["observed"])
-                    if v is not None and type(v) is not bool:raise RuntimeError("Invalid rule verdict")
-                    # A running stalled workflow needs positive progress to recover,
-                    # not simply a longer configured idle threshold.
-                    if rule.key=="ops_workflow_stalled" and v is False and f["run_status"]=="running":
-                        previous=db.execute("SELECT evidence FROM incidents WHERE id=? AND state!='resolved'",(rule.key+":"+scope,)).fetchone()
-                        if previous:
-                            past=[]
-                            for id in json.loads(previous["evidence"]):
-                                old=db.execute("SELECT payload FROM ops_snapshots WHERE delivery_id=?",(id,)).fetchone()
-                                if old:
-                                    oldr=json.loads(old["payload"])
-                                    oldf=oldr["facts"]
-                                    if oldr["complete"] and set(rule.fields)<=set(oldf) and rule.predicate(oldf,oldr["observed"]) is True:
-                                        past.append(oldf["last_progress"])
-                            if not past or f["last_progress"]<=max(past):v=None
+            if r.get("observed", 0)<=now and r.get("complete") is True:
+                if rule.key in TIMING_RULES:
+                    # Missing, late, identical, or future approval times fail closed.
+                    # Older stored snapshots without the new timing fields do not crash.
+                    v, reason = timing_verdict(rule.key, f, r.get("observed"))
+                    if v is True and reason:
+                        reasons[(rule.key, scope)] = reason
+                elif set(rule.fields)<=set(f):
+                    # Distinct references are a minimum provenance safeguard, not proof
+                    # of independence. Importers must actually compare independent facts.
+                    if not rule.independent or (
+                        all(k in refs for k in rule.independent)
+                        and len({refs[k] for k in rule.independent})==len(rule.independent)
+                    ):
+                        try:
+                            v=rule.predicate(f,r["observed"])
+                        except (TypeError, ValueError, KeyError):
+                            v=None
+                        if v is not None and type(v) is not bool:raise RuntimeError("Invalid rule verdict")
+                        # A running stalled workflow needs positive progress to recover,
+                        # not simply a longer configured idle threshold.
+                        if rule.key=="ops_workflow_stalled" and v is False and f.get("run_status")=="running":
+                            previous=db.execute("SELECT evidence FROM incidents WHERE id=? AND state!='resolved'",(rule.key+":"+scope,)).fetchone()
+                            if previous:
+                                past=[]
+                                try:
+                                    evidence_ids=json.loads(previous["evidence"])
+                                except (TypeError, ValueError, json.JSONDecodeError):
+                                    evidence_ids=[]
+                                for id in evidence_ids:
+                                    old=db.execute("SELECT payload FROM ops_snapshots WHERE delivery_id=?",(id,)).fetchone()
+                                    if old:
+                                        try:
+                                            oldr=json.loads(old["payload"])
+                                            oldf=oldr["facts"]
+                                        except (TypeError, ValueError, KeyError, json.JSONDecodeError):
+                                            continue
+                                        if oldr.get("complete") and set(rule.fields)<=set(oldf) and rule.predicate(oldf,oldr["observed"]) is True:
+                                            past.append(oldf["last_progress"])
+                                if not past or f.get("last_progress", 0)<=max(past):v=None
             checked+=v is not None;matched+=v is True
-            verdicts[(rule.key,scope)]=(v,[r["id"]],None,None)
-        summaries.append({"scope":scope,"kind":r["kind"],"account":r["account"],"entity":r["entity"],
-                          "observed":r["observed"],"complete":r["complete"],"checked_rules":checked,
-                          "matched_rules":matched,"evidence_id":r["id"]})
-    return summaries,verdicts
+            delivery=r.get("id") if type(r.get("id")) is str else ""
+            verdicts[(rule.key,scope)]=(v,[delivery] if delivery else [],None,None)
+        summaries.append({"scope":scope,"kind":kind,"account":r.get("account"),"entity":r.get("entity"),
+                          "observed":r.get("observed"),"complete":r.get("complete"),"checked_rules":checked,
+                          "matched_rules":matched,"evidence_id":r.get("id")})
+    return summaries,verdicts,reasons
 
 def evidence(db,scope):
     result=[]

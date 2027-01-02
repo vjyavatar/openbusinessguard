@@ -157,7 +157,7 @@ add("ops_po_receipt_shortfall","accounting","po_match","Billed purchase quantity
 add("ops_vendor_payment_unapproved","accounting","vendor_payment","Vendor payment issued without prior required approval",
     "Compare issued timestamp with authoritative approval history; do not infer approval from a later acknowledgment.",
     {"approval_required":B,"issued_at":T,"approved_at":T},
-    lambda f,t:f["approval_required"] and f["issued_at"]>0 and (f["approved_at"]==0 or f["approved_at"]>f["issued_at"]),
+    lambda f,t:f["approval_required"] and f["issued_at"]>0 and (f["approved_at"]==0 or f["approved_at"]>=f["issued_at"]),
     ("issued_at","approved_at"))
 
 approval=enum("pending","approved","rejected","cancelled")
@@ -168,7 +168,7 @@ add("ops_approval_overdue","workflow","approval","Required approval still pendin
 add("ops_execution_unapproved","workflow","execution","Operation executed without prior required approval",
     "Compare workflow execution timestamp with the approval ledger; never treat retroactive approval as prior authorization.",
     {"approval_required":B,"executed_at":T,"approved_at":T},
-    lambda f,t:f["approval_required"] and f["executed_at"]>0 and (f["approved_at"]==0 or f["approved_at"]>f["executed_at"]),
+    lambda f,t:f["approval_required"] and f["executed_at"]>0 and (f["approved_at"]==0 or f["approved_at"]>=f["executed_at"]),
     ("executed_at","approved_at"))
 run=enum("queued","running","completed","failed","cancelled")
 add("ops_workflow_sla","workflow","workflow_run","Business workflow exceeds required completion SLA",
@@ -188,6 +188,8 @@ from .ops_expanded import register
 register(add,B,N,S,T,C,D,enum,delayed)
 from .ops_ecommerce import register as register_ecommerce
 register_ecommerce(add,B,N,S,T,C,D,enum,delayed)
+from .ops_approval_timing import register as register_approval_timing
+register_approval_timing(add,B,N,S,T,C,D,enum,delayed)
 
 # Single schema per domain record. Inconsistent declarations fail at startup.
 SCHEMAS={}

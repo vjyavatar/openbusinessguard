@@ -1,6 +1,6 @@
 # Operational evidence contract (v0.6.0)
 
-93 operational checks complement the 18 existing commerce/refund/settlement rules. They are read-only observations in the existing single-business local dashboard, MCP status/inspection, per-rule review and human-approved reconciliation queue. They do not execute approvals, cancellations, orders, refunds, stock updates or financial transfers.
+98 operational checks complement the 18 existing commerce/refund/settlement rules. They are read-only observations in the existing single-business local dashboard, MCP status/inspection, per-rule review and human-approved reconciliation queue. They do not execute approvals, cancellations, orders, refunds, stock updates or financial transfers.
 
 ## Import API and trust model
 
@@ -256,7 +256,7 @@ openbusinessguard scenarios --search inventory
 openbusinessguard --demo
 openbusinessguard resilience
 ```
-Click Load operations demo on the local dashboard for 93 synthetic examples. It is blocked in live ingestion mode. Do not point demo mode at a live database. Golden examples and corrective observations are in `obg/ops_examples.py`; the automated suite verifies every new rule. The sample inputs do not establish actual provider/customer data. Current connector support does not imply a native live connector for each of these profiles; a trusted importer is required. Full provider acceptance, external security review, production load and live accuracy remain open.
+Click Load operations demo on the local dashboard for 98 synthetic examples. It is blocked in live ingestion mode. Do not point demo mode at a live database. Golden examples and corrective observations are in `obg/ops_examples.py`; the automated suite verifies every new rule. The sample inputs do not establish actual provider/customer data. Current connector support does not imply a native live connector for each of these profiles; a trusted importer is required. Full provider acceptance, external security review, production load and live accuracy remain open.
 
 ## v0.8 expanded operational profile reference
 
@@ -326,3 +326,10 @@ Types: B explicit boolean; N nonnegative integer; S signed integer; T integer ep
 | `ops_revised_order_underpaid` | `order_revision` | revision_comparable: bool, order_open: bool, revised_total: nonnegative, captured_net: nonnegative, currency: currency | revised_total, captured_net |
 | `ops_revised_order_overpaid` | `order_revision` | revision_comparable: bool, order_open: bool, revised_total: nonnegative, captured_net: nonnegative, currency: currency | revised_total, captured_net |
 | `ops_return_refund_overdue` | `return_refund` | refund_required: bool, received: bool, expected_refund: nonnegative, refunded_amount: nonnegative, refund_due: time, currency: currency | expected_refund, refunded_amount |
+| `ops_refund_without_prior_approval` | `refund_approval` | approval_comparable: bool, refunded_amount: nonnegative, approved_at: time, refunded_at: time, currency: currency | approved_at, refunded_at |
+| `ops_capture_without_prior_authorization` | `capture_limit` | limit_comparable: bool, captured_amount: nonnegative, authorized_at: time, captured_at: time, currency: currency | authorized_at, captured_at |
+| `ops_retry_without_prior_consent` | `capture_retry` | retry_comparable: bool, prior_attempt_failed: bool, retry_captured_amount: nonnegative, consent_at: time, retry_at: time, currency: currency | consent_at, retry_at |
+| `ops_revision_after_extra_charge` | `order_revision` | revision_comparable: bool, original_total: nonnegative, captured_net: nonnegative, revised_at: time, extra_captured_at: time, currency: currency | revised_at, extra_captured_at |
+| `ops_refund_before_return` | `return_refund` | received: bool, refunded_amount: nonnegative, return_received_at: time, refunded_at: time, currency: currency | return_received_at, refunded_at |
+
+Approval timing fails closed when the time is missing, identical to the money movement, later than the money movement, or in the future. A matching total is not proof. See [APPROVAL_TIMING.md](APPROVAL_TIMING.md).

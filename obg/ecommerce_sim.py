@@ -46,6 +46,14 @@ FAULTS = (
     "revised_order_underpaid",
     "revised_order_overpaid",
     "return_refund_overdue",
+    "refund_without_prior_approval",
+    "refund_approval_after_refund",
+    "capture_without_prior_authorization",
+    "tip_authorization_after_capture",
+    "retry_without_prior_consent",
+    "retry_consent_after_capture",
+    "revision_after_extra_charge",
+    "refund_before_return",
     "dispute_refund_overlap",
     "settlement_payout_mismatch",
     "missing_order",
@@ -65,6 +73,11 @@ CLEAN = (
     "clean_revised_order",
     "clean_settlement",
     "clean_matched_fulfilment",
+    "clean_approved_refund",
+    "clean_authorized_capture",
+    "clean_consented_retry",
+    "clean_revision_before_extra_charge",
+    "clean_return_then_refund",
 )
 INCOMPLETE = ("incomplete_chargeback_ledger", "incomplete_partial_fulfilment")
 
@@ -89,6 +102,14 @@ EXPECTED = {
     "revised_order_underpaid": {"ops_revised_order_underpaid"},
     "revised_order_overpaid": {"ops_revised_order_overpaid"},
     "return_refund_overdue": {"ops_return_refund_overdue"},
+    "refund_without_prior_approval": {"ops_refund_without_prior_approval"},
+    "refund_approval_after_refund": {"ops_refund_without_prior_approval"},
+    "capture_without_prior_authorization": {"ops_capture_without_prior_authorization"},
+    "tip_authorization_after_capture": {"ops_capture_without_prior_authorization"},
+    "retry_without_prior_consent": {"ops_retry_without_prior_consent"},
+    "retry_consent_after_capture": {"ops_retry_without_prior_consent"},
+    "revision_after_extra_charge": {"ops_revision_after_extra_charge"},
+    "refund_before_return": {"ops_refund_before_return"},
     "dispute_refund_overlap": {"ops_dispute_refund_overlap"},
     "settlement_payout_mismatch": {"settlement_payout_mismatch"},
     "missing_order": {"missing_order"},
@@ -405,8 +426,11 @@ def _case(index, name, clock_t0=None, clock_scan=None):
                 dict(
                     revision_comparable=True,
                     order_open=True,
+                    original_total=10000,
                     revised_total=12000,
                     captured_net=10000,
+                    revised_at=t + 1,
+                    extra_captured_at=0,
                     currency="USD",
                 ),
                 scan_at,
@@ -424,8 +448,11 @@ def _case(index, name, clock_t0=None, clock_scan=None):
                 dict(
                     revision_comparable=True,
                     order_open=True,
+                    original_total=10000,
                     revised_total=8000,
                     captured_net=10000,
+                    revised_at=t + 1,
+                    extra_captured_at=0,
                     currency="USD",
                 ),
                 scan_at,
@@ -446,6 +473,8 @@ def _case(index, name, clock_t0=None, clock_scan=None):
                     expected_refund=2500,
                     refunded_amount=0,
                     refund_due=t0 + 10,
+                    return_received_at=t + 3,
+                    refunded_at=0,
                     currency="USD",
                 ),
                 scan_at,
@@ -566,6 +595,8 @@ def _case(index, name, clock_t0=None, clock_scan=None):
                     expected_refund=2500,
                     refunded_amount=2500,
                     refund_due=t0 + 10,
+                    return_received_at=t + 3,
+                    refunded_at=t + 5,
                     currency="USD",
                 ),
                 scan_at,
@@ -613,8 +644,11 @@ def _case(index, name, clock_t0=None, clock_scan=None):
                 dict(
                     revision_comparable=True,
                     order_open=True,
+                    original_total=10000,
                     revised_total=10000,
                     captured_net=10000,
+                    revised_at=t + 1,
+                    extra_captured_at=0,
                     currency="USD",
                 ),
                 scan_at,
@@ -672,6 +706,279 @@ def _case(index, name, clock_t0=None, clock_scan=None):
             )
         )
         refs.add(f"chargeback_ledger:{ACCOUNT}:{ref}")
+    elif name == "refund_without_prior_approval":
+        order(1500)
+        paid(1500)
+        events.append(_event(f"{ref}-rf", "payment.refunded", ref, pay, t + 4, 1500))
+        fulfil()
+        ops.append(
+            _ops(
+                ref,
+                "refund_approval",
+                dict(
+                    approval_comparable=True,
+                    approved_amount=1500,
+                    refunded_amount=1500,
+                    approved_at=0,
+                    refunded_at=t + 4,
+                    currency="USD",
+                ),
+                scan_at,
+            )
+        )
+        refs.add(f"refund_approval:{ACCOUNT}:{ref}")
+    elif name == "refund_approval_after_refund":
+        order(1500)
+        paid(1500)
+        events.append(_event(f"{ref}-rf", "payment.refunded", ref, pay, t + 4, 1500))
+        fulfil()
+        ops.append(
+            _ops(
+                ref,
+                "refund_approval",
+                dict(
+                    approval_comparable=True,
+                    approved_amount=1500,
+                    refunded_amount=1500,
+                    approved_at=t + 5,
+                    refunded_at=t + 4,
+                    currency="USD",
+                ),
+                scan_at,
+            )
+        )
+        refs.add(f"refund_approval:{ACCOUNT}:{ref}")
+    elif name == "capture_without_prior_authorization":
+        order(5000)
+        paid(5000)
+        fulfil()
+        ops.append(
+            _ops(
+                ref,
+                "capture_limit",
+                dict(
+                    limit_comparable=True,
+                    authorized_amount=5000,
+                    captured_amount=5000,
+                    authorized_at=0,
+                    captured_at=t,
+                    currency="USD",
+                ),
+                scan_at,
+            )
+        )
+        refs.add(f"capture_limit:{ACCOUNT}:{ref}")
+    elif name == "tip_authorization_after_capture":
+        order(5000)
+        paid(5000)
+        fulfil()
+        ops.append(
+            _ops(
+                ref,
+                "capture_limit",
+                dict(
+                    limit_comparable=True,
+                    authorized_amount=5000,
+                    captured_amount=5000,
+                    authorized_at=t + 2,
+                    captured_at=t,
+                    currency="USD",
+                ),
+                scan_at,
+            )
+        )
+        refs.add(f"capture_limit:{ACCOUNT}:{ref}")
+    elif name == "retry_without_prior_consent":
+        order(4200)
+        paid(4200)
+        fulfil()
+        ops.append(
+            _ops(
+                ref,
+                "capture_retry",
+                dict(
+                    retry_comparable=True,
+                    prior_attempt_failed=True,
+                    retry_captured_amount=4200,
+                    consent_at=0,
+                    retry_at=t + 1,
+                    currency="USD",
+                ),
+                scan_at,
+            )
+        )
+        refs.add(f"capture_retry:{ACCOUNT}:{ref}")
+    elif name == "retry_consent_after_capture":
+        order(4200)
+        paid(4200)
+        fulfil()
+        ops.append(
+            _ops(
+                ref,
+                "capture_retry",
+                dict(
+                    retry_comparable=True,
+                    prior_attempt_failed=True,
+                    retry_captured_amount=4200,
+                    consent_at=t + 3,
+                    retry_at=t + 1,
+                    currency="USD",
+                ),
+                scan_at,
+            )
+        )
+        refs.add(f"capture_retry:{ACCOUNT}:{ref}")
+    elif name == "revision_after_extra_charge":
+        order(10000)
+        paid(10000)
+        fulfil()
+        ops.append(
+            _ops(
+                ref,
+                "order_revision",
+                dict(
+                    revision_comparable=True,
+                    order_open=True,
+                    original_total=10000,
+                    revised_total=12000,
+                    captured_net=12000,
+                    revised_at=t + 6,
+                    extra_captured_at=t + 4,
+                    currency="USD",
+                ),
+                scan_at,
+            )
+        )
+        refs.add(f"order_revision:{ACCOUNT}:{ref}")
+    elif name == "refund_before_return":
+        order(2500)
+        paid(2500)
+        fulfil()
+        events.append(_event(f"{ref}-rf", "payment.refunded", ref, pay, t + 4, 2500))
+        ops.append(
+            _ops(
+                ref,
+                "return_refund",
+                dict(
+                    refund_required=True,
+                    received=True,
+                    expected_refund=2500,
+                    refunded_amount=2500,
+                    refund_due=t0 + 10,
+                    return_received_at=t + 6,
+                    refunded_at=t + 4,
+                    currency="USD",
+                ),
+                scan_at,
+            )
+        )
+        refs.add(f"return_refund:{ACCOUNT}:{ref}")
+    elif name == "clean_approved_refund":
+        order(1500)
+        paid(1500)
+        events.append(_event(f"{ref}-rf", "payment.refunded", ref, pay, t + 4, 1500))
+        fulfil()
+        ops.append(
+            _ops(
+                ref,
+                "refund_approval",
+                dict(
+                    approval_comparable=True,
+                    approved_amount=1500,
+                    refunded_amount=1500,
+                    approved_at=t + 2,
+                    refunded_at=t + 4,
+                    currency="USD",
+                ),
+                scan_at,
+            )
+        )
+        refs.add(f"refund_approval:{ACCOUNT}:{ref}")
+    elif name == "clean_authorized_capture":
+        order(5000)
+        paid(5000)
+        fulfil()
+        ops.append(
+            _ops(
+                ref,
+                "capture_limit",
+                dict(
+                    limit_comparable=True,
+                    authorized_amount=5000,
+                    captured_amount=5000,
+                    authorized_at=t - 1,
+                    captured_at=t,
+                    currency="USD",
+                ),
+                scan_at,
+            )
+        )
+        refs.add(f"capture_limit:{ACCOUNT}:{ref}")
+    elif name == "clean_consented_retry":
+        order(4200)
+        paid(4200)
+        fulfil()
+        ops.append(
+            _ops(
+                ref,
+                "capture_retry",
+                dict(
+                    retry_comparable=True,
+                    prior_attempt_failed=True,
+                    retry_captured_amount=4200,
+                    consent_at=t - 1,
+                    retry_at=t + 1,
+                    currency="USD",
+                ),
+                scan_at,
+            )
+        )
+        refs.add(f"capture_retry:{ACCOUNT}:{ref}")
+    elif name == "clean_revision_before_extra_charge":
+        order(10000)
+        paid(10000)
+        fulfil()
+        ops.append(
+            _ops(
+                ref,
+                "order_revision",
+                dict(
+                    revision_comparable=True,
+                    order_open=True,
+                    original_total=10000,
+                    revised_total=12000,
+                    captured_net=12000,
+                    revised_at=t + 3,
+                    extra_captured_at=t + 4,
+                    currency="USD",
+                ),
+                scan_at,
+            )
+        )
+        refs.add(f"order_revision:{ACCOUNT}:{ref}")
+    elif name == "clean_return_then_refund":
+        order(2500)
+        paid(2500)
+        fulfil()
+        events.append(_event(f"{ref}-rf", "payment.refunded", ref, pay, t + 5, 2500))
+        ops.append(
+            _ops(
+                ref,
+                "return_refund",
+                dict(
+                    refund_required=True,
+                    received=True,
+                    expected_refund=2500,
+                    refunded_amount=2500,
+                    refund_due=t0 + 10,
+                    return_received_at=t + 3,
+                    refunded_at=t + 5,
+                    currency="USD",
+                ),
+                scan_at,
+            )
+        )
+        refs.add(f"return_refund:{ACCOUNT}:{ref}")
     elif name == "incomplete_partial_fulfilment":
         order(1000)
         paid(1000)

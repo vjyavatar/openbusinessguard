@@ -217,7 +217,7 @@ class Engine:
                     if (active or bad_refunds or report.get("provider_conflict") or report["decision"]=="ESCALATE") and report["decision"]!="MATCH":
                         emit("cancelled_paid",ref,group,report["balance"],report["currency"])
             settlements,verdicts=settlement.evaluate(db,now)
-            operational,ops_verdicts=operations.evaluate(db,now)
+            operational,ops_verdicts,timing_reasons=operations.evaluate(db,now)
             verdicts.update(ops_verdicts)
             for (rule,scope),(matched,ids,amount,currency) in verdicts.items():
                 if matched:found[f"{rule}:{scope}"]=(rule,scope,sorted(ids),amount,currency)
@@ -225,19 +225,24 @@ class Engine:
             for key,(rule,ref,evidence,amount,currency) in found.items():
                 title,severity,recommendation=RULES[rule]
                 rejection=split_rejections.get(ref) if rule=="duplicate_payment" else None
+                timing=timing_reasons.get((rule,ref))
                 if rejection:
                     recommendation=recommendation+" Split authorization rejected: "+rejection+"."
+                if timing:
+                    recommendation=recommendation+" Approval timing rejected: "+timing+"."
                 old=existing.get(key)
                 evidence_json=json.dumps(evidence)
                 detected="Rule matched; investigation plan generated"
                 if rejection:
                     detected+="; split authorization rejected: "+rejection
+                if timing:
+                    detected+="; approval timing rejected: "+timing
                 if not old:
                     db.execute("INSERT INTO incidents VALUES (?,?,?,?,?,?,?,?,?,?,?,?)",(key,rule,ref,title,severity,"open",evidence_json,amount,currency,recommendation,now,now))
                     self.audit(db,key,"detected",now,detected)
                 elif old["state"]=="resolved":
                     db.execute("UPDATE incidents SET state='open',evidence=?,amount=?,currency=?,updated=? WHERE id=?",(evidence_json,amount,currency,now,key))
-                    self.audit(db,key,"reopened",now,"Rule matched again"+(("; split authorization rejected: "+rejection) if rejection else ""))
+                    self.audit(db,key,"reopened",now,"Rule matched again"+(("; split authorization rejected: "+rejection) if rejection else "")+(("; approval timing rejected: "+timing) if timing else ""))
                 elif (old["evidence"],old["amount"],old["currency"])!=(evidence_json,amount,currency):
                     db.execute("UPDATE incidents SET state='open',evidence=?,amount=?,currency=?,updated=? WHERE id=?",(evidence_json,amount,currency,now,key))
                     self.audit(db,key,"evidence_updated",now,"New matching records")
@@ -250,6 +255,12 @@ class Engine:
                         previous=db.execute("SELECT detail FROM audit WHERE incident_id=? AND action='split_rejected' ORDER BY seq DESC LIMIT 1",(key,)).fetchone()
                         if not previous or previous["detail"]!=rejection:
                             self.audit(db,key,"split_rejected",now,rejection)
+                if timing:
+                    db.execute("UPDATE incidents SET recommendation=? WHERE id=?",(recommendation,key))
+                    if old:
+                        previous=db.execute("SELECT detail FROM audit WHERE incident_id=? AND action='approval_timing_rejected' ORDER BY seq DESC LIMIT 1",(key,)).fetchone()
+                        if not previous or previous["detail"]!=timing:
+                            self.audit(db,key,"approval_timing_rejected",now,timing)
                 if rule=="cancelled_paid":
                     report=reports[ref]
                     decision=report["decision"]

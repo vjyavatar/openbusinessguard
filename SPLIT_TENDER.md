@@ -2,6 +2,8 @@
 
 A $12 order can legitimately have a $9 capture and a $3 capture. A matching
 sum alone cannot tell whether the customer approved paying in two parts.
+The same principle applies to refunds, captures, retries, revised totals,
+and returns: see [APPROVAL_TIMING.md](APPROVAL_TIMING.md).
 
 By default two active captures still trigger a possible duplicate. A trusted
 local Python importer may provide an explicit authorization from a separate

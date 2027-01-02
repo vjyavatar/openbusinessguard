@@ -49,17 +49,17 @@ NEW_OPS = {
     ),
     "ops_revised_order_underpaid": (
         "order_revision",
-        dict(revision_comparable=True, order_open=True, revised_total=12000, captured_net=10000, currency="USD"),
+        dict(revision_comparable=True, order_open=True, original_total=10000, revised_total=12000, captured_net=10000, revised_at=T - 60, extra_captured_at=0, currency="USD"),
         dict(captured_net=12000),
     ),
     "ops_revised_order_overpaid": (
         "order_revision",
-        dict(revision_comparable=True, order_open=True, revised_total=8000, captured_net=10000, currency="USD"),
+        dict(revision_comparable=True, order_open=True, original_total=10000, revised_total=8000, captured_net=10000, revised_at=T - 60, extra_captured_at=0, currency="USD"),
         dict(captured_net=8000),
     ),
     "ops_return_refund_overdue": (
         "return_refund",
-        dict(refund_required=True, received=True, expected_refund=2500, refunded_amount=0, refund_due=T - 60, currency="USD"),
+        dict(refund_required=True, received=True, expected_refund=2500, refunded_amount=0, refund_due=T - 60, return_received_at=T - 60, refunded_at=0, currency="USD"),
         dict(refunded_amount=2500),
     ),
 }
